@@ -59,6 +59,9 @@ export function LoanFacilityForm({
   mode: "create" | "edit";
   initial?: {
     lenderName?: string | null;
+    bankCustomerId?: string | null;
+    loanAccountNumber?: string | null;
+    bankBranch?: string | null;
     sanctionedRupees: string;
     interestRatePercent?: string;
     tenureMonths?: string;
@@ -92,8 +95,41 @@ export function LoanFacilityForm({
           <Input
             id="lenderName"
             name="lenderName"
-            defaultValue={initial?.lenderName ?? ""}
-            placeholder="e.g. SBI Home Loan"
+            defaultValue={initial?.lenderName ?? "Canara Bank"}
+            placeholder="Canara Bank"
+            className={paperInput}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="bankCustomerId" className={paperLabel}>
+            Customer ID
+          </Label>
+          <Input
+            id="bankCustomerId"
+            name="bankCustomerId"
+            defaultValue={initial?.bankCustomerId ?? "119309919"}
+            className={paperInput}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="loanAccountNumber" className={paperLabel}>
+            Account / loan number
+          </Label>
+          <Input
+            id="loanAccountNumber"
+            name="loanAccountNumber"
+            defaultValue={initial?.loanAccountNumber ?? "1604101012685"}
+            className={paperInput}
+          />
+        </div>
+        <div className="space-y-2 sm:col-span-2">
+          <Label htmlFor="bankBranch" className={paperLabel}>
+            Branch
+          </Label>
+          <Input
+            id="bankBranch"
+            name="bankBranch"
+            defaultValue={initial?.bankBranch ?? "GOVINDAPURAM 1604"}
             className={paperInput}
           />
         </div>
@@ -111,7 +147,8 @@ export function LoanFacilityForm({
             className={paperInput}
           />
           <p className="text-xs text-slate-500">
-            Full bank sanction in rupees, e.g. 5030000 for ₹50,30,000.
+            Full bank sanction in rupees, e.g. 5030000 for ₹50,30,000. Suggested
+            EMI uses this amount.
           </p>
         </div>
         <div className="space-y-2">
@@ -122,12 +159,12 @@ export function LoanFacilityForm({
             id="interestRatePercent"
             name="interestRatePercent"
             defaultValue={initial?.interestRatePercent ?? ""}
-            placeholder="8.50"
+            placeholder="7.45"
             inputMode="decimal"
             className={paperInput}
           />
           <p className="text-xs text-slate-500">
-            Display only for now — no EMI calculation yet.
+            Used with sanctioned amount + tenure for suggested EMI.
           </p>
         </div>
         <div className="space-y-2 sm:col-span-2 sm:max-w-xs">

@@ -39,6 +39,9 @@ export default async function LoanSetupPage({
           facility
             ? {
                 lenderName: facility.lenderName,
+                bankCustomerId: facility.bankCustomerId,
+                loanAccountNumber: facility.loanAccountNumber,
+                bankBranch: facility.bankBranch,
                 sanctionedRupees: rupeeInputFromPaise(
                   facility.sanctionedAmount,
                 ),

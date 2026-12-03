@@ -2,11 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { BankRepaymentInvoice } from "@/components/bank-repayments/bank-repayment-invoice";
+import { InterestDerivationPanel } from "@/components/bank-repayments/interest-derivation-panel";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { roleHasPermission } from "@/server/authorization";
 import { softDeleteBankRepaymentAction } from "@/server/bank-repayments/actions";
-import { getBankRepayment } from "@/server/bank-repayments/service";
+import {
+  expectationForPeriodFromAccrual,
+  getBankRepayment,
+  getBankRepaymentAccrualContext,
+} from "@/server/bank-repayments/service";
 
 export const metadata: Metadata = {
   title: "Bank EMI receipt",
@@ -18,12 +23,19 @@ export default async function BankRepaymentDetailPage({
   params: Promise<{ slug: string; repaymentId: string }>;
 }) {
   const { slug, repaymentId } = await params;
-  const { role, facility, repayment } = await getBankRepayment(
-    slug,
-    repaymentId,
-  );
+  const [{ role, facility, repayment }, accrualCtx] = await Promise.all([
+    getBankRepayment(slug, repaymentId),
+    getBankRepaymentAccrualContext(slug),
+  ]);
   const canEdit = roleHasPermission(role, "LOAN_EDIT");
   const canDelete = roleHasPermission(role, "LOAN_DELETE");
+  const expectation = accrualCtx
+    ? expectationForPeriodFromAccrual(
+        accrualCtx.accrual,
+        repayment.periodYear,
+        repayment.periodMonth,
+      )
+    : null;
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8 sm:px-6">
@@ -75,6 +87,21 @@ export default async function BankRepaymentDetailPage({
         lenderName={facility.lenderName}
         repayment={repayment}
       />
+
+      {expectation ? (
+        <InterestDerivationPanel
+          slug={slug}
+          expectation={expectation}
+          annualRateBps={facility.interestRateBps}
+          periodYear={repayment.periodYear}
+          periodMonth={repayment.periodMonth}
+          repaymentId={repaymentId}
+          paidPaise={repayment.amount}
+          varianceStatus={repayment.varianceStatus}
+          variancePaise={repayment.variancePaise}
+          surface="paper"
+        />
+      ) : null}
     </div>
   );
 }

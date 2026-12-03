@@ -15,6 +15,7 @@ import { prisma } from "@/server/db/prisma";
 import { notDeleted } from "@/server/db/soft-delete";
 import { allocateLoanNumber } from "@/server/finance/numbering";
 import { resolvePaymentProofDocumentIds } from "@/server/finance/payment-proof";
+import { CANARA_HOME_LOAN } from "@/server/loans/canara-home-loan";
 import {
   computeLoanBalances,
   outstandingOnDebitPaise,
@@ -262,13 +263,36 @@ async function loadActiveTxnRows(
   return rows as unknown as ActiveLoanTxnRow[];
 }
 
+/** Display defaults only — persist via Edit facility / setup form. */
+function withCanaraFacilityDefaults(facility: LoanFacility): LoanFacility {
+  const lenderRaw = facility.lenderName?.trim() || "";
+  const lenderLooksLikeProduct =
+    /home loan|916 product|housing finance/i.test(lenderRaw);
+  return {
+    ...facility,
+    lenderName: lenderLooksLikeProduct
+      ? CANARA_HOME_LOAN.lenderName
+      : lenderRaw || CANARA_HOME_LOAN.lenderName,
+    bankCustomerId:
+      facility.bankCustomerId?.trim() || CANARA_HOME_LOAN.customerId,
+    loanAccountNumber:
+      facility.loanAccountNumber?.trim() ||
+      CANARA_HOME_LOAN.accountNumber ||
+      null,
+    bankBranch: facility.bankBranch?.trim() || CANARA_HOME_LOAN.branch,
+    moratoriumEnabled: Boolean(facility.moratoriumEnabled),
+    moratoriumStartDate: facility.moratoriumStartDate ?? null,
+    moratoriumEndDate: facility.moratoriumEndDate ?? null,
+  };
+}
+
 export async function getLoanOverview(slug: string) {
   const ctx = await requireProjectPermissionBySlug(slug, "LOAN_VIEW");
-  const facility = await loanDb.loanFacility.findFirst({
+  const rawFacility = await loanDb.loanFacility.findFirst({
     where: { projectId: ctx.project.id, ...notDeleted },
   });
 
-  if (!facility) {
+  if (!rawFacility) {
     const emptyTxns: LoanLedgerRow[] = [];
     const emptyOpen: OpenDiversionAlert[] = [];
     return {
@@ -280,6 +304,8 @@ export async function getLoanOverview(slug: string) {
       openDiversions: emptyOpen,
     };
   }
+
+  const facility = withCanaraFacilityDefaults(rawFacility);
 
   const rows = await loadActiveTxnRows(facility.id);
   const txnRows = asTxnRows(rows);
@@ -627,7 +653,15 @@ export async function createLoanFacility(slug: string, input: unknown) {
     data: {
       projectId: ctx.project.id,
       kind: "HOME_LOAN",
-      lenderName: parsed.data.lenderName?.trim() || null,
+      lenderName:
+        parsed.data.lenderName?.trim() || CANARA_HOME_LOAN.lenderName,
+      bankCustomerId:
+        parsed.data.bankCustomerId?.trim() || CANARA_HOME_LOAN.customerId,
+      loanAccountNumber:
+        parsed.data.loanAccountNumber?.trim() ||
+        CANARA_HOME_LOAN.accountNumber ||
+        null,
+      bankBranch: parsed.data.bankBranch?.trim() || CANARA_HOME_LOAN.branch,
       sanctionedAmount,
       interestRateBps,
       tenureMonths,
@@ -693,7 +727,15 @@ export async function updateLoanFacility(slug: string, input: unknown) {
   const updated = await loanDb.loanFacility.update({
     where: { id: facility.id },
     data: {
-      lenderName: parsed.data.lenderName?.trim() || null,
+      lenderName:
+        parsed.data.lenderName?.trim() || CANARA_HOME_LOAN.lenderName,
+      bankCustomerId:
+        parsed.data.bankCustomerId?.trim() || CANARA_HOME_LOAN.customerId,
+      loanAccountNumber:
+        parsed.data.loanAccountNumber?.trim() ||
+        CANARA_HOME_LOAN.accountNumber ||
+        null,
+      bankBranch: parsed.data.bankBranch?.trim() || CANARA_HOME_LOAN.branch,
       sanctionedAmount,
       interestRateBps,
       tenureMonths,

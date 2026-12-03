@@ -7,7 +7,8 @@ import { rewriteSoftDeleteArgs } from "@/server/db/soft-delete";
  * Bump when adding Prisma models so Next.js HMR does not keep a stale
  * global client missing new delegates.
  */
-const PRISMA_CLIENT_REV = 12;
+/** Bump after `prisma generate` so HMR drops the in-memory client. */
+const PRISMA_CLIENT_REV = 17;
 
 type PrismaClientExtended = ReturnType<typeof createPrismaClient>;
 
@@ -32,6 +33,19 @@ function createPrismaClient() {
   });
 }
 
+function loanFacilityKnowsMoratorium(client: PrismaClientExtended): boolean {
+  // Runtime DMMF — stale cached @prisma/client modules omit new fields.
+  const models = (
+    client as unknown as {
+      _runtimeDataModel?: {
+        models?: Record<string, { fields?: Array<{ name: string }> }>;
+      };
+    }
+  )._runtimeDataModel?.models;
+  const fields = models?.LoanFacility?.fields ?? [];
+  return fields.some((field) => field.name === "moratoriumEnabled");
+}
+
 function isUsable(client: PrismaClientExtended | undefined): client is PrismaClientExtended {
   return (
     !!client &&
@@ -46,7 +60,8 @@ function isUsable(client: PrismaClientExtended | undefined): client is PrismaCli
     ).loanTransaction?.findMany === "function" &&
     typeof (
       client as { bankRepayment?: { findMany?: unknown } }
-    ).bankRepayment?.findMany === "function"
+    ).bankRepayment?.findMany === "function" &&
+    loanFacilityKnowsMoratorium(client)
   );
 }
 
@@ -73,7 +88,7 @@ function getClient(): PrismaClientExtended {
   const client = createPrismaClient();
   if (!isUsable(client)) {
     throw new Error(
-      "Prisma Client is missing BankRepayment/LoanFacility. Run `pnpm exec prisma generate` and restart the dev server.",
+      "Prisma Client is stale (missing LoanFacility.moratoriumEnabled). Run `pnpm exec prisma generate`, stop `pnpm dev`, then start it again.",
     );
   }
 

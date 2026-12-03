@@ -7,6 +7,9 @@ export type LoanFacility = {
   projectId: string;
   kind: string;
   lenderName: string | null;
+  bankCustomerId: string | null;
+  loanAccountNumber: string | null;
+  bankBranch: string | null;
   sanctionedAmount: number;
   interestRateBps: number | null;
   tenureMonths: number | null;
@@ -14,6 +17,9 @@ export type LoanFacility = {
   emiDueDay: number | null;
   emiStartYear: number | null;
   emiStartMonth: number | null;
+  moratoriumEnabled: boolean;
+  moratoriumStartDate: Date | null;
+  moratoriumEndDate: Date | null;
   currency: string;
   status: string;
   notes: string | null;

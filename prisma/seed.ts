@@ -160,6 +160,24 @@ async function main() {
     });
   }
 
+  let canaraBank = await prisma.financialAccount.findFirst({
+    where: { projectId: project.id, name: "Canara Bank" },
+  });
+  if (!canaraBank) {
+    canaraBank = await prisma.financialAccount.create({
+      data: {
+        projectId: project.id,
+        ownerId: kevin.id,
+        name: "Canara Bank",
+        type: "BANK",
+        institution: "Canara Bank",
+        openingBalance: 0,
+        currency: "INR",
+        status: "ACTIVE",
+      },
+    });
+  }
+
   let indianBank = await prisma.financialAccount.findFirst({
     where: { projectId: project.id, name: "Indian Bank" },
   });

@@ -9,6 +9,17 @@ import {
   type VisibleResource,
 } from "@/server/authorization";
 import {
+  classifyVariance,
+  computeInstallmentExpectation,
+  dueDateForPeriod,
+  kolkataYmd,
+  type BankRepaymentAccrualContext,
+  type DisbursementCredit,
+  type InstallmentExpectation,
+} from "@/server/bank-repayments/emi";
+
+export type { BankRepaymentAccrualContext } from "@/server/bank-repayments/emi";
+import {
   buildEmiScheduleGrid,
   currentPeriod,
   type ScheduleMonth,
@@ -25,6 +36,7 @@ import { allocateLoanNumber } from "@/server/finance/numbering";
 import { resolvePaymentProofDocumentIds } from "@/server/finance/payment-proof";
 import { computeLoanBalances, type LoanTxnRow } from "@/server/loans/math";
 import type { LoanFacility } from "@/server/loans/types";
+import { formatDateInput } from "@/lib/dates";
 import {
   createBankRepaymentSchema,
   MAX_BANK_REPAYMENT_PROOFS,
@@ -67,6 +79,7 @@ type LoanDb = {
         id: string;
         type: string;
         amount: number;
+        transactionDate?: Date;
         linkedDebitId: string | null;
         deletedAt: Date | null;
       }>
@@ -178,6 +191,146 @@ async function loadWalletBalances(facility: LoanFacility) {
   return computeLoanBalances(facility.sanctionedAmount, txnRows);
 }
 
+async function loadDisbursementCredits(
+  facilityId: string,
+): Promise<DisbursementCredit[]> {
+  const rows = await loanDb.loanTransaction.findMany({
+    where: { facilityId, type: "DISBURSEMENT", ...notDeleted },
+  });
+  return rows
+    .map((row) => ({
+      date: formatDateInput(row.transactionDate as unknown as Date),
+      amountPaise: row.amount,
+    }))
+    .filter((row) => row.amountPaise > 0)
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function moratoriumYmd(value: Date | string | null | undefined): string | null {
+  if (!value) return null;
+  return formatDateInput(value);
+}
+
+function parseOptionalDateInput(raw?: string): Date | null {
+  const value = raw?.trim() ?? "";
+  if (!value) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new Error("Use YYYY-MM-DD for moratorium dates.");
+  }
+  const date = new Date(`${value}T12:00:00+05:30`);
+  if (Number.isNaN(date.getTime())) {
+    throw new Error("Invalid moratorium date.");
+  }
+  return date;
+}
+
+function checkboxOn(value?: string): boolean {
+  return value === "on" || value === "true" || value === "1";
+}
+
+function expectationForFacilityPeriod(params: {
+  facility: LoanFacility;
+  credits: DisbursementCredit[];
+  periodYear: number;
+  periodMonth: number;
+}): InstallmentExpectation | null {
+  const dueDay = params.facility.emiDueDay ?? 12;
+  const dueDate = dueDateForPeriod(
+    params.periodYear,
+    params.periodMonth,
+    dueDay,
+  );
+  const computed = computeInstallmentExpectation({
+    credits: params.credits,
+    annualRateBps: params.facility.interestRateBps,
+    tenureMonths: params.facility.tenureMonths,
+    dueDate,
+    dueDay,
+    moratoriumEnabled: Boolean(params.facility.moratoriumEnabled),
+    moratoriumStartDate: moratoriumYmd(params.facility.moratoriumStartDate),
+    moratoriumEndDate: moratoriumYmd(params.facility.moratoriumEndDate),
+  });
+  if (!computed) return null;
+  // Manual override wins when set.
+  if (
+    params.facility.expectedEmiAmount != null &&
+    params.facility.expectedEmiAmount > 0
+  ) {
+    return { ...computed, expectedPaise: params.facility.expectedEmiAmount };
+  }
+  return computed;
+}
+
+export function expectationForPeriodFromAccrual(
+  accrual: BankRepaymentAccrualContext,
+  periodYear: number,
+  periodMonth: number,
+): InstallmentExpectation | null {
+  const dueDate = dueDateForPeriod(periodYear, periodMonth, accrual.dueDay);
+  const computed = computeInstallmentExpectation({
+    credits: accrual.credits,
+    annualRateBps: accrual.annualRateBps,
+    tenureMonths: accrual.tenureMonths,
+    dueDate,
+    dueDay: accrual.dueDay,
+    moratoriumEnabled: accrual.moratoriumEnabled,
+    moratoriumStartDate: accrual.moratoriumStartDate,
+    moratoriumEndDate: accrual.moratoriumEndDate,
+  });
+  if (!computed) return null;
+  if (
+    accrual.expectedOverridePaise != null &&
+    accrual.expectedOverridePaise > 0
+  ) {
+    return { ...computed, expectedPaise: accrual.expectedOverridePaise };
+  }
+  return computed;
+}
+
+export async function getBankRepaymentAccrualContext(slug: string): Promise<{
+  project: Awaited<
+    ReturnType<typeof requireProjectPermissionBySlug>
+  >["project"];
+  role: Awaited<
+    ReturnType<typeof requireProjectPermissionBySlug>
+  >["role"];
+  facility: LoanFacility;
+  balances: ReturnType<typeof computeLoanBalances>;
+  accrual: BankRepaymentAccrualContext;
+  periodYear: number;
+  periodMonth: number;
+} | null> {
+  const ctx = await requireProjectPermissionBySlug(slug, "LOAN_VIEW");
+  const facility = await loanDb.loanFacility.findFirst({
+    where: { projectId: ctx.project.id, ...notDeleted },
+  });
+  if (!facility) return null;
+
+  const balances = await loadWalletBalances(facility);
+  const credits = await loadDisbursementCredits(facility.id);
+  const period = currentPeriod();
+  const accrual: BankRepaymentAccrualContext = {
+    credits,
+    annualRateBps: facility.interestRateBps,
+    tenureMonths: facility.tenureMonths,
+    dueDay: facility.emiDueDay ?? 12,
+    moratoriumEnabled: Boolean(facility.moratoriumEnabled),
+    moratoriumStartDate: moratoriumYmd(facility.moratoriumStartDate),
+    moratoriumEndDate: moratoriumYmd(facility.moratoriumEndDate),
+    expectedOverridePaise: facility.expectedEmiAmount,
+  };
+
+  return {
+    project: ctx.project,
+    role: ctx.role,
+    facility,
+    balances,
+    accrual,
+    periodYear: period.year,
+    periodMonth: period.month,
+  };
+}
+
 function periodLabel(year: number, month: number): string {
   const sample = new Date(Date.UTC(year, month - 1, 15));
   return new Intl.DateTimeFormat("en-IN", {
@@ -202,11 +355,27 @@ export async function getBankRepaymentOverview(slug: string) {
       repayments: [] as BankRepaymentListItem[],
       schedule: [] as ScheduleMonth[],
       missedCount: 0,
+      suggestedEmiPaise: null as number | null,
+      nextInstallment: null as InstallmentExpectation | null,
+      reconciliation: {
+        shortfallCount: 0,
+        excessCount: 0,
+        matchCount: 0,
+        totalShortfallPaise: 0,
+        totalExcessPaise: 0,
+      },
+      currentShortfall: null as {
+        repaymentId: string;
+        shortfallPaise: number;
+        periodYear: number;
+        periodMonth: number;
+      } | null,
       currentPeriod: currentPeriod(),
     };
   }
 
   const balances = await loadWalletBalances(facility);
+  const credits = await loadDisbursementCredits(facility.id);
   const repayments = await bankDb.bankRepayment.findMany({
     where: {
       projectId: ctx.project.id,
@@ -230,19 +399,58 @@ export async function getBankRepaymentOverview(slug: string) {
     );
   }
 
+  const dueDay = facility.emiDueDay ?? 12;
   const schedule =
-    facility.emiStartYear &&
-    facility.emiStartMonth &&
-    facility.emiDueDay
+    facility.emiStartYear && facility.emiStartMonth
       ? buildEmiScheduleGrid({
           startYear: facility.emiStartYear,
           startMonth: facility.emiStartMonth,
-          dueDay: facility.emiDueDay,
+          dueDay,
           paidPeriods,
         })
       : [];
 
   const missedCount = schedule.filter((row) => row.status === "MISSED").length;
+
+  const period = currentPeriod();
+  const nextInstallment = expectationForFacilityPeriod({
+    facility,
+    credits,
+    periodYear: period.year,
+    periodMonth: period.month,
+  });
+  const suggestedEmiPaise = nextInstallment?.expectedPaise ?? null;
+
+  let shortfallCount = 0;
+  let excessCount = 0;
+  let matchCount = 0;
+  let totalShortfallPaise = 0;
+  let totalExcessPaise = 0;
+  for (const row of visible) {
+    if (row.varianceStatus === "SHORTFALL") {
+      shortfallCount += 1;
+      totalShortfallPaise += Math.abs(row.variancePaise ?? 0);
+    } else if (row.varianceStatus === "EXCESS") {
+      excessCount += 1;
+      totalExcessPaise += Math.max(row.variancePaise ?? 0, 0);
+    } else if (row.varianceStatus === "MATCH") {
+      matchCount += 1;
+    }
+  }
+
+  const currentRow = visible.find(
+    (row) =>
+      row.periodYear === period.year && row.periodMonth === period.month,
+  );
+  const currentShortfall =
+    currentRow?.varianceStatus === "SHORTFALL"
+      ? {
+          repaymentId: currentRow.id,
+          shortfallPaise: Math.abs(currentRow.variancePaise ?? 0),
+          periodYear: currentRow.periodYear,
+          periodMonth: currentRow.periodMonth,
+        }
+      : null;
 
   return {
     project: ctx.project,
@@ -252,7 +460,17 @@ export async function getBankRepaymentOverview(slug: string) {
     repayments: visible,
     schedule,
     missedCount,
-    currentPeriod: currentPeriod(),
+    suggestedEmiPaise,
+    nextInstallment,
+    reconciliation: {
+      shortfallCount,
+      excessCount,
+      matchCount,
+      totalShortfallPaise,
+      totalExcessPaise,
+    },
+    currentShortfall,
+    currentPeriod: period,
   };
 }
 
@@ -335,13 +553,19 @@ export async function updateFacilityEmiSchedule(slug: string, input: unknown) {
   let emiDueDay: number | null;
   let emiStartYear: number | null;
   let emiStartMonth: number | null;
+  let moratoriumStartDate: Date | null;
+  let moratoriumEndDate: Date | null;
   try {
     expectedEmiAmount = parseOptionalPositivePaise(
       parsed.data.expectedEmiRupees,
     );
-    emiDueDay = parseEmiDueDay(parsed.data.emiDueDay);
+    emiDueDay = parseEmiDueDay(parsed.data.emiDueDay) ?? 12;
     emiStartYear = parseEmiStartYear(parsed.data.emiStartYear);
     emiStartMonth = parseEmiStartMonth(parsed.data.emiStartMonth);
+    moratoriumStartDate = parseOptionalDateInput(
+      parsed.data.moratoriumStartDate,
+    );
+    moratoriumEndDate = parseOptionalDateInput(parsed.data.moratoriumEndDate);
   } catch (error) {
     throw new AppError(
       "VALIDATION",
@@ -356,6 +580,32 @@ export async function updateFacilityEmiSchedule(slug: string, input: unknown) {
     );
   }
 
+  let moratoriumEnabled = checkboxOn(parsed.data.moratoriumEnabled);
+  if (checkboxOn(parsed.data.endMoratoriumToday)) {
+    moratoriumEnabled = true;
+    moratoriumEndDate = new Date(`${kolkataYmd()}T12:00:00+05:30`);
+    if (!moratoriumStartDate) {
+      moratoriumStartDate =
+        facility.moratoriumStartDate ??
+        parseOptionalDateInput(kolkataYmd());
+    }
+  }
+
+  if (moratoriumEnabled) {
+    if (!moratoriumStartDate || !moratoriumEndDate) {
+      throw new AppError(
+        "VALIDATION",
+        "Set moratorium start and end dates (or end moratorium today).",
+      );
+    }
+    if (moratoriumEndDate.getTime() < moratoriumStartDate.getTime()) {
+      throw new AppError(
+        "VALIDATION",
+        "Moratorium end must be on or after the start date.",
+      );
+    }
+  }
+
   const updated = await loanDb.loanFacility.update({
     where: { id: facility.id },
     data: {
@@ -363,6 +613,9 @@ export async function updateFacilityEmiSchedule(slug: string, input: unknown) {
       emiDueDay,
       emiStartYear,
       emiStartMonth,
+      moratoriumEnabled,
+      moratoriumStartDate: moratoriumEnabled ? moratoriumStartDate : null,
+      moratoriumEndDate: moratoriumEnabled ? moratoriumEndDate : null,
     },
   });
 
@@ -378,6 +631,9 @@ export async function updateFacilityEmiSchedule(slug: string, input: unknown) {
       emiDueDay,
       emiStartYear,
       emiStartMonth,
+      moratoriumEnabled,
+      moratoriumStartDate: moratoriumYmd(moratoriumStartDate),
+      moratoriumEndDate: moratoriumYmd(moratoriumEndDate),
     },
     activity: {
       message: `${actorLabel(ctx.user)} updated the bank EMI schedule.`,
@@ -448,6 +704,17 @@ export async function createBankRepayment(slug: string, input: unknown) {
 
   const paymentMethod = paymentMethodOrNull(parsed.data.paymentMethod);
   const periodText = periodLabel(parsed.data.periodYear, parsed.data.periodMonth);
+  const credits = await loadDisbursementCredits(facility.id);
+  const expectation = expectationForFacilityPeriod({
+    facility,
+    credits,
+    periodYear: parsed.data.periodYear,
+    periodMonth: parsed.data.periodMonth,
+  });
+  const variance = classifyVariance(
+    amount,
+    expectation?.expectedPaise ?? facility.expectedEmiAmount,
+  );
 
   const proofDocumentIds = await resolvePaymentProofDocumentIds({
     actor: {
@@ -530,6 +797,9 @@ export async function createBankRepayment(slug: string, input: unknown) {
       notes: parsed.data.notes?.trim() || null,
       principalPortion,
       interestPortion,
+      expectedAmount: variance.expectedAmount,
+      variancePaise: variance.variancePaise,
+      varianceStatus: variance.varianceStatus,
       proofDocumentId: proofDocumentIds[0] ?? null,
       proofDocumentIds,
       linkedLoanTransactionId,
@@ -552,6 +822,8 @@ export async function createBankRepayment(slug: string, input: unknown) {
       periodMonth: parsed.data.periodMonth,
       linkedLoanTransactionId,
       proofCount: proofDocumentIds.length,
+      varianceStatus: variance.varianceStatus,
+      variancePaise: variance.variancePaise,
     },
     activity: {
       message: `${actorLabel(ctx.user)} recorded bank EMI ${formatInrFromPaise(amount)} for ${periodText} (${source === "LOAN_WALLET" ? "loan wallet" : "own funds"}).`,
@@ -643,6 +915,17 @@ export async function updateBankRepayment(
   }
 
   const paymentMethod = paymentMethodOrNull(parsed.data.paymentMethod);
+  const credits = await loadDisbursementCredits(facility.id);
+  const expectation = expectationForFacilityPeriod({
+    facility,
+    credits,
+    periodYear: existing.periodYear,
+    periodMonth: existing.periodMonth,
+  });
+  const variance = classifyVariance(
+    amount,
+    expectation?.expectedPaise ?? facility.expectedEmiAmount,
+  );
   const existingProofIds = Array.from(
     new Set(
       [existing.proofDocumentId, ...readProofDocumentIds(existing)].filter(
@@ -707,6 +990,9 @@ export async function updateBankRepayment(
       notes: parsed.data.notes?.trim() || null,
       principalPortion,
       interestPortion,
+      expectedAmount: variance.expectedAmount,
+      variancePaise: variance.variancePaise,
+      varianceStatus: variance.varianceStatus,
       proofDocumentId: proofDocumentIds[0] ?? null,
       proofDocumentIds,
       visibility: parsed.data.visibility,
@@ -724,6 +1010,8 @@ export async function updateBankRepayment(
       source,
       periodYear: existing.periodYear,
       periodMonth: existing.periodMonth,
+      varianceStatus: variance.varianceStatus,
+      variancePaise: variance.variancePaise,
     },
     activity: {
       message: `${actorLabel(ctx.user)} updated bank EMI for ${periodLabel(existing.periodYear, existing.periodMonth)}.`,

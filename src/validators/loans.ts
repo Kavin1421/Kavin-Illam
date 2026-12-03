@@ -20,6 +20,9 @@ export const loanTransactionTypeSchema = z.enum([
 
 export const createLoanFacilitySchema = z.object({
   lenderName: z.string().trim().max(120).optional().or(z.literal("")),
+  bankCustomerId: z.string().trim().max(40).optional().or(z.literal("")),
+  loanAccountNumber: z.string().trim().max(40).optional().or(z.literal("")),
+  bankBranch: z.string().trim().max(120).optional().or(z.literal("")),
   sanctionedRupees: z.string().trim().min(1, "Enter the sanctioned amount."),
   interestRatePercent: z.string().trim().max(20).optional().or(z.literal("")),
   tenureMonths: z.string().trim().max(10).optional().or(z.literal("")),

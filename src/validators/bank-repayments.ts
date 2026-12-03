@@ -17,6 +17,14 @@ export const updateEmiScheduleSchema = z.object({
   emiDueDay: z.string().trim().max(2).optional().or(z.literal("")),
   emiStartYear: z.string().trim().max(4).optional().or(z.literal("")),
   emiStartMonth: z.string().trim().max(2).optional().or(z.literal("")),
+  moratoriumEnabled: z
+    .union([z.literal("on"), z.literal("true"), z.literal("1"), z.literal("")])
+    .optional(),
+  moratoriumStartDate: z.string().trim().max(10).optional().or(z.literal("")),
+  moratoriumEndDate: z.string().trim().max(10).optional().or(z.literal("")),
+  endMoratoriumToday: z
+    .union([z.literal("on"), z.literal("true"), z.literal("1"), z.literal("")])
+    .optional(),
 });
 
 export const createBankRepaymentSchema = z

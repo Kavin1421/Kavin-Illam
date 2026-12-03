@@ -1,5 +1,11 @@
 export type BankRepaymentSource = "LOAN_WALLET" | "OWN_FUNDS";
 
+export type BankRepaymentVarianceStatus =
+  | "MATCH"
+  | "SHORTFALL"
+  | "EXCESS"
+  | "UNSET";
+
 export type BankRepaymentListItem = {
   id: string;
   projectId: string;
@@ -16,6 +22,9 @@ export type BankRepaymentListItem = {
   notes: string | null;
   principalPortion: number | null;
   interestPortion: number | null;
+  expectedAmount: number | null;
+  variancePaise: number;
+  varianceStatus: BankRepaymentVarianceStatus;
   proofDocumentId: string | null;
   proofDocumentIds: string[];
   linkedLoanTransactionId: string | null;

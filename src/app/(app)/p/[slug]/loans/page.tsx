@@ -166,6 +166,20 @@ export default async function LoansPage({
             {interestRatePercentLabel(facility.interestRateBps)} ·{" "}
             {tenureLabel(facility.tenureMonths)}
           </p>
+          {facility.bankCustomerId || facility.loanAccountNumber ? (
+            <p className="text-xs text-teal-100/55">
+              {facility.bankCustomerId
+                ? `Cust ID ${facility.bankCustomerId}`
+                : null}
+              {facility.bankCustomerId && facility.loanAccountNumber
+                ? " · "
+                : null}
+              {facility.loanAccountNumber
+                ? `A/c ${facility.loanAccountNumber}`
+                : null}
+              {facility.bankBranch ? ` · ${facility.bankBranch}` : null}
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
           {canEdit ? (

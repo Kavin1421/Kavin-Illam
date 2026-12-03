@@ -2,6 +2,10 @@
 
 import Link from "next/link";
 
+import {
+  VarianceBadge,
+  varianceBadgeLabel,
+} from "@/components/bank-repayments/variance-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { formatDate } from "@/lib/dates";
 import { formatInrFromPaise } from "@/lib/money";
@@ -31,6 +35,9 @@ export function BankRepaymentInvoice({
     notes?: string | null;
     principalPortion?: number | null;
     interestPortion?: number | null;
+    expectedAmount?: number | null;
+    variancePaise?: number;
+    varianceStatus?: string;
     transactionDate: Date | string;
     proofDocuments?: Proof[];
     linkedLoanTransaction?: {
@@ -74,9 +81,36 @@ export function BankRepaymentInvoice({
               ? "Paid from Home Loan wallet"
               : "Paid from own funds"}
           </p>
+          {repayment.varianceStatus && repayment.varianceStatus !== "UNSET" ? (
+            <div className="mt-3 flex justify-center">
+              <VarianceBadge
+                status={repayment.varianceStatus}
+                variancePaise={repayment.variancePaise ?? 0}
+              />
+            </div>
+          ) : null}
         </section>
 
         <section className="grid gap-4 sm:grid-cols-2">
+          <Meta
+            label="Expected EMI"
+            value={
+              repayment.expectedAmount != null
+                ? formatInrFromPaise(repayment.expectedAmount)
+                : "—"
+            }
+          />
+          <Meta
+            label="Reconciliation"
+            value={
+              repayment.varianceStatus && repayment.varianceStatus !== "UNSET"
+                ? varianceBadgeLabel(
+                    repayment.varianceStatus,
+                    repayment.variancePaise ?? 0,
+                  )
+                : "No expected EMI set"
+            }
+          />
           <Meta
             label="Method"
             value={repayment.paymentMethod?.replaceAll("_", " ") || "—"}

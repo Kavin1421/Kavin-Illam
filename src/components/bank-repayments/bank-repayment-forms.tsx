@@ -2,6 +2,10 @@
 
 import { useActionState, useMemo, useState } from "react";
 
+import {
+  varianceBadgeClass,
+  varianceBadgeLabel,
+} from "@/components/bank-repayments/variance-badge";
 import { PaymentProofUpload } from "@/components/finance/payment-proof-upload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +22,40 @@ import {
   updateEmiScheduleAction,
   type BankRepaymentActionState,
 } from "@/server/bank-repayments/actions";
+import {
+  classifyVariance,
+  computeInstallmentExpectation,
+  dueDateForPeriod,
+  type BankRepaymentAccrualContext,
+  type InstallmentExpectation,
+} from "@/server/bank-repayments/emi";
 import { MAX_BANK_REPAYMENT_PROOFS } from "@/validators/bank-repayments";
+
+function expectationFromAccrual(
+  accrual: BankRepaymentAccrualContext,
+  periodYear: number,
+  periodMonth: number,
+): InstallmentExpectation | null {
+  const dueDate = dueDateForPeriod(periodYear, periodMonth, accrual.dueDay);
+  const computed = computeInstallmentExpectation({
+    credits: accrual.credits,
+    annualRateBps: accrual.annualRateBps,
+    tenureMonths: accrual.tenureMonths,
+    dueDate,
+    dueDay: accrual.dueDay,
+    moratoriumEnabled: accrual.moratoriumEnabled,
+    moratoriumStartDate: accrual.moratoriumStartDate,
+    moratoriumEndDate: accrual.moratoriumEndDate,
+  });
+  if (!computed) return null;
+  if (
+    accrual.expectedOverridePaise != null &&
+    accrual.expectedOverridePaise > 0
+  ) {
+    return { ...computed, expectedPaise: accrual.expectedOverridePaise };
+  }
+  return computed;
+}
 
 const initialState: BankRepaymentActionState = {};
 
@@ -46,18 +83,31 @@ const METHODS = [
 
 export function EmiScheduleForm({
   slug,
+  suggestedEmiPaise,
+  nextInstallmentHint,
   initial,
 }: {
   slug: string;
+  suggestedEmiPaise?: number | null;
+  nextInstallmentHint?: string | null;
   initial?: {
     expectedEmiRupees?: string;
     emiDueDay?: string;
     emiStartYear?: string;
     emiStartMonth?: string;
+    moratoriumEnabled?: boolean;
+    moratoriumStartDate?: string;
+    moratoriumEndDate?: string;
   };
 }) {
   const action = updateEmiScheduleAction.bind(null, slug);
   const [state, formAction, pending] = useActionState(action, initialState);
+  const [expectedEmiRupees, setExpectedEmiRupees] = useState(
+    initial?.expectedEmiRupees ?? "",
+  );
+  const [moratoriumEnabled, setMoratoriumEnabled] = useState(
+    Boolean(initial?.moratoriumEnabled),
+  );
 
   return (
     <form action={formAction} className="space-y-4 text-slate-900">
@@ -71,17 +121,50 @@ export function EmiScheduleForm({
           {state.success}
         </p>
       ) : null}
+      {suggestedEmiPaise != null ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-100 bg-sky-50/80 px-4 py-3">
+          <div>
+            <p className="text-[11px] font-semibold tracking-[0.14em] text-sky-800 uppercase">
+              This month expected
+            </p>
+            <p className="mt-1 text-sm text-sky-950">
+              ≈ {formatInrFromPaise(suggestedEmiPaise)}
+              {nextInstallmentHint ? ` · ${nextInstallmentHint}` : null}
+            </p>
+            <p className="mt-1 text-xs text-sky-800/80">
+              Daily interest on credited disbursements (365-day year). Leave
+              override blank to use this amount.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-9 border-sky-200 bg-white text-sky-900 hover:bg-sky-50"
+            onClick={() =>
+              setExpectedEmiRupees(rupeeInputFromPaise(suggestedEmiPaise))
+            }
+          >
+            Use as override
+          </Button>
+        </div>
+      ) : (
+        <p className="text-xs text-slate-500">
+          Record Home Loan disbursements and set interest rate to unlock daily
+          interest for the next due date.
+        </p>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="expectedEmiRupees" className={paperLabel}>
-            Expected EMI (₹)
+            Manual override (₹, optional)
           </Label>
           <Input
             id="expectedEmiRupees"
             name="expectedEmiRupees"
-            defaultValue={initial?.expectedEmiRupees ?? ""}
+            value={expectedEmiRupees}
+            onChange={(event) => setExpectedEmiRupees(event.target.value)}
             inputMode="decimal"
-            placeholder="45000"
+            placeholder="Leave blank for auto interest"
             className={paperInput}
           />
         </div>
@@ -92,20 +175,20 @@ export function EmiScheduleForm({
           <Input
             id="emiDueDay"
             name="emiDueDay"
-            defaultValue={initial?.emiDueDay ?? ""}
+            defaultValue={initial?.emiDueDay ?? "12"}
             inputMode="numeric"
-            placeholder="5"
+            placeholder="12"
             className={paperInput}
           />
         </div>
         <div className="space-y-2">
           <Label htmlFor="emiStartMonth" className={paperLabel}>
-            Start month
+            Schedule start month
           </Label>
           <select
             id="emiStartMonth"
             name="emiStartMonth"
-            defaultValue={initial?.emiStartMonth ?? ""}
+            defaultValue={initial?.emiStartMonth ?? "12"}
             className={paperSelect}
           >
             <option value="">—</option>
@@ -124,18 +207,78 @@ export function EmiScheduleForm({
         </div>
         <div className="space-y-2">
           <Label htmlFor="emiStartYear" className={paperLabel}>
-            Start year
+            Schedule start year
           </Label>
           <Input
             id="emiStartYear"
             name="emiStartYear"
-            defaultValue={initial?.emiStartYear ?? ""}
+            defaultValue={initial?.emiStartYear ?? "2026"}
             inputMode="numeric"
             placeholder="2026"
             className={paperInput}
           />
         </div>
       </div>
+
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-4">
+        <label className="flex items-start gap-3 text-sm text-slate-800">
+          <input
+            type="checkbox"
+            name="moratoriumEnabled"
+            value="on"
+            checked={moratoriumEnabled}
+            onChange={(event) => setMoratoriumEnabled(event.target.checked)}
+            className="mt-1 h-4 w-4 rounded border-slate-300"
+          />
+          <span>
+            <span className="font-semibold">Moratorium (interest only)</span>
+            <span className="mt-1 block text-xs text-slate-500">
+              No principal during this window. Shorten the end date anytime to
+              cut moratorium early.
+            </span>
+          </span>
+        </label>
+        {moratoriumEnabled ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="moratoriumStartDate" className={paperLabel}>
+                Moratorium from
+              </Label>
+              <Input
+                id="moratoriumStartDate"
+                name="moratoriumStartDate"
+                type="date"
+                defaultValue={initial?.moratoriumStartDate ?? "2026-11-16"}
+                className={paperInput}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="moratoriumEndDate" className={paperLabel}>
+                Moratorium until
+              </Label>
+              <Input
+                id="moratoriumEndDate"
+                name="moratoriumEndDate"
+                type="date"
+                defaultValue={initial?.moratoriumEndDate ?? "2027-12-11"}
+                className={paperInput}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="flex items-center gap-2 text-sm text-amber-900">
+                <input
+                  type="checkbox"
+                  name="endMoratoriumToday"
+                  value="on"
+                  className="h-4 w-4 rounded border-amber-300"
+                />
+                End moratorium today (cuts the window short)
+              </label>
+            </div>
+          </div>
+        ) : null}
+      </div>
+
       <Button type="submit" disabled={pending} className={paperButton}>
         {pending ? "Saving…" : "Save EMI schedule"}
       </Button>
@@ -148,6 +291,7 @@ export function BankRepaymentForm({
   cloudinaryReady,
   availablePaise,
   expectedEmiPaise,
+  accrual,
   repaymentId,
   sourceLocked,
   existingProofCount = 0,
@@ -157,6 +301,7 @@ export function BankRepaymentForm({
   cloudinaryReady: boolean;
   availablePaise: number;
   expectedEmiPaise?: number | null;
+  accrual?: BankRepaymentAccrualContext | null;
   repaymentId?: string;
   sourceLocked?: boolean;
   existingProofCount?: number;
@@ -184,10 +329,31 @@ export function BankRepaymentForm({
   const [paymentMethod, setPaymentMethod] = useState(
     initial?.paymentMethod ?? "BANK_TRANSFER",
   );
-  const [amountRupees, setAmountRupees] = useState(
-    initial?.amountRupees ??
-      (expectedEmiPaise != null ? rupeeInputFromPaise(expectedEmiPaise) : ""),
+  const [periodMonth, setPeriodMonth] = useState(
+    initial?.periodMonth ?? new Date().getMonth() + 1,
   );
+  const [periodYear, setPeriodYear] = useState(
+    initial?.periodYear ?? new Date().getFullYear(),
+  );
+  const [amountDirty, setAmountDirty] = useState(Boolean(repaymentId));
+  const [manualAmountRupees, setManualAmountRupees] = useState(
+    initial?.amountRupees ?? "",
+  );
+
+  const periodExpectation = useMemo(() => {
+    if (!accrual) return null;
+    return expectationFromAccrual(accrual, periodYear, periodMonth);
+  }, [accrual, periodYear, periodMonth]);
+
+  const resolvedExpectedPaise =
+    periodExpectation?.expectedPaise ?? expectedEmiPaise ?? null;
+
+  const autoAmountRupees =
+    resolvedExpectedPaise != null
+      ? rupeeInputFromPaise(resolvedExpectedPaise)
+      : "";
+  const amountRupees =
+    amountDirty || repaymentId ? manualAmountRupees : autoAmountRupees;
 
   const canUseWallet = useMemo(() => {
     try {
@@ -197,6 +363,17 @@ export function BankRepaymentForm({
       return false;
     }
   }, [amountRupees, availablePaise]);
+
+  const liveVariance = useMemo(() => {
+    if (resolvedExpectedPaise == null) return null;
+    try {
+      const amount = paiseFromRupeeString(amountRupees || "0");
+      if (amount <= 0) return null;
+      return classifyVariance(amount, resolvedExpectedPaise);
+    } catch {
+      return null;
+    }
+  }, [amountRupees, resolvedExpectedPaise]);
 
   const remainingSlots = Math.max(
     0,
@@ -211,24 +388,75 @@ export function BankRepaymentForm({
         </p>
       ) : null}
 
+      {periodExpectation ? (
+        <div className="rounded-2xl border border-sky-100 bg-sky-50/80 px-4 py-3">
+          <p className="text-[11px] font-semibold tracking-[0.14em] text-sky-800 uppercase">
+            Auto calculated · due {periodExpectation.dueDate}
+          </p>
+          <p className="mt-1 text-lg font-semibold text-sky-950">
+            {formatInrFromPaise(periodExpectation.expectedPaise)}
+            <span className="ml-2 text-xs font-medium text-sky-800/80">
+              {periodExpectation.inMoratorium
+                ? "interest only (moratorium)"
+                : "EMI after moratorium"}
+            </span>
+          </p>
+          <p className="mt-1 text-xs text-sky-800/80">
+            {periodExpectation.periodStart} → {periodExpectation.periodEnd}
+          </p>
+          {periodExpectation.segments.length > 0 ? (
+            <ul className="mt-2 space-y-1 border-t border-sky-100 pt-2">
+              {periodExpectation.segments.map((seg) => (
+                <li
+                  key={`${seg.fromDate}-${seg.principalPaise}`}
+                  className="flex justify-between gap-3 text-xs text-sky-900"
+                >
+                  <span>
+                    {formatInrFromPaise(seg.principalPaise)} · {seg.days}d (
+                    {seg.fromDate} → {seg.toDate})
+                  </span>
+                  <span className="font-semibold">
+                    {formatInrFromPaise(seg.interestPaise)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {!repaymentId && resolvedExpectedPaise != null ? (
+            <button
+              type="button"
+              className="mt-2 text-xs font-semibold text-sky-900 underline"
+              onClick={() => {
+                setManualAmountRupees(
+                  rupeeInputFromPaise(resolvedExpectedPaise),
+                );
+                setAmountDirty(false);
+              }}
+            >
+              Fill amount with calculated value
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="periodMonth" className={paperLabel}>
             Period month
           </Label>
           {repaymentId ? (
-            <input
-              type="hidden"
-              name="periodMonth"
-              value={initial?.periodMonth ?? ""}
-            />
+            <input type="hidden" name="periodMonth" value={periodMonth} />
           ) : null}
           <select
             id="periodMonth"
             name={repaymentId ? undefined : "periodMonth"}
             required
             disabled={Boolean(repaymentId)}
-            defaultValue={initial?.periodMonth ?? new Date().getMonth() + 1}
+            value={periodMonth}
+            onChange={(event) => {
+              setPeriodMonth(Number.parseInt(event.target.value, 10));
+              if (!repaymentId) setAmountDirty(false);
+            }}
             className={cn(paperSelect, repaymentId && "disabled:bg-slate-100")}
           >
             {Array.from({ length: 12 }, (_, index) => (
@@ -245,18 +473,21 @@ export function BankRepaymentForm({
             Period year
           </Label>
           {repaymentId ? (
-            <input
-              type="hidden"
-              name="periodYear"
-              value={initial?.periodYear ?? ""}
-            />
+            <input type="hidden" name="periodYear" value={periodYear} />
           ) : null}
           <Input
             id="periodYear"
             name={repaymentId ? undefined : "periodYear"}
             required
             disabled={Boolean(repaymentId)}
-            defaultValue={initial?.periodYear ?? new Date().getFullYear()}
+            value={periodYear}
+            onChange={(event) => {
+              const next = Number.parseInt(event.target.value, 10);
+              if (Number.isFinite(next)) {
+                setPeriodYear(next);
+                if (!repaymentId) setAmountDirty(false);
+              }
+            }}
             inputMode="numeric"
             className={cn(paperInput, repaymentId && "disabled:bg-slate-100")}
           />
@@ -271,9 +502,31 @@ export function BankRepaymentForm({
             required
             inputMode="decimal"
             value={amountRupees}
-            onChange={(event) => setAmountRupees(event.target.value)}
+            onChange={(event) => {
+              setAmountDirty(true);
+              setManualAmountRupees(event.target.value);
+            }}
             className={paperInput}
           />
+          {resolvedExpectedPaise != null ? (
+            <p className="text-xs text-slate-500">
+              Expected {formatInrFromPaise(resolvedExpectedPaise)}. Any amount
+              is allowed — shortfall / excess is tracked for reconciliation.
+            </p>
+          ) : null}
+          {liveVariance && liveVariance.varianceStatus !== "UNSET" ? (
+            <p
+              className={cn(
+                "inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold",
+                varianceBadgeClass(liveVariance.varianceStatus),
+              )}
+            >
+              {varianceBadgeLabel(
+                liveVariance.varianceStatus,
+                liveVariance.variancePaise,
+              )}
+            </p>
+          ) : null}
         </div>
         <div className="space-y-2">
           <Label htmlFor="transactionDate" className={paperLabel}>

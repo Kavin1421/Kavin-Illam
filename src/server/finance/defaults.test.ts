@@ -6,8 +6,9 @@ import {
 } from "@/server/finance/default-seeds";
 
 describe("finance dropdown seed catalogs", () => {
-  it("includes Indian Bank among default accounts", () => {
+  it("includes Canara Bank among default accounts", () => {
     const names = DEFAULT_FINANCIAL_ACCOUNT_SEEDS.map((a) => a.name);
+    expect(names).toContain("Canara Bank");
     expect(names).toContain("Indian Bank");
     expect(names).toContain("HDFC Bank");
     expect(names).toContain("Cash");

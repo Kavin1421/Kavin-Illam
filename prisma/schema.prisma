@@ -887,25 +887,44 @@ enum BankRepaymentSource {
   OWN_FUNDS
 }
 
+/// Paid amount vs expected EMI snapshot for the installment month.
+enum BankRepaymentVarianceStatus {
+  MATCH
+  SHORTFALL
+  EXCESS
+  /// Facility had no expected EMI when this row was saved.
+  UNSET
+}
+
 /// One Home Loan facility per project. Independent of Finance / Budget ledgers.
 model LoanFacility {
   id                String             @id @default(auto()) @map("_id") @db.ObjectId
   projectId         String             @unique @db.ObjectId
   kind              LoanFacilityKind   @default(HOME_LOAN)
   lenderName        String?
+  /// Bank customer ID (e.g. Canara housing finance).
+  bankCustomerId    String?
+  /// Loan / account reference shown by the bank portal.
+  loanAccountNumber String?
+  /// Branch label from the bank (display only).
+  bankBranch        String?
   /// Sanctioned principal in paise.
   sanctionedAmount  Int
-  /// Annual interest rate in basis points (850 = 8.50%). Display only in v1.
+  /// Annual interest rate in basis points (850 = 8.50%).
   interestRateBps   Int?
-  /// Tenure in months. Display only in v1.
+  /// Tenure in months.
   tenureMonths      Int?
-  /// Expected monthly EMI to the bank (paise). Schedule display + prefill.
+  /// Optional manual expected override (paise). When null, portal uses accrued interest / EMI.
   expectedEmiAmount Int?
   /// Due day of month (1–28) in Asia/Kolkata.
   emiDueDay         Int?
   /// First schedule month (inclusive).
   emiStartYear      Int?
   emiStartMonth     Int?
+  /// Interest-only window; end date can be cut short mid-moratorium.
+  moratoriumEnabled   Boolean   @default(false)
+  moratoriumStartDate DateTime?
+  moratoriumEndDate   DateTime?
   currency          String             @default("INR")
   status            LoanFacilityStatus @default(ACTIVE)
   notes             String?
@@ -994,6 +1013,11 @@ model BankRepayment {
   /// Optional user-entered split (no EMI engine).
   principalPortion         Int?
   interestPortion          Int?
+  /// Snapshot of facility expected EMI at save time (paise).
+  expectedAmount           Int?
+  /// amount − expectedAmount (0 when expected is unset).
+  variancePaise            Int                   @default(0)
+  varianceStatus           BankRepaymentVarianceStatus @default(UNSET)
   proofDocumentId          String?             @db.ObjectId
   proofDocumentIds         String[]            @db.ObjectId @default([])
   /// Set when source = LOAN_WALLET.
@@ -1016,6 +1040,7 @@ model BankRepayment {
   @@unique([facilityId, periodYear, periodMonth])
   @@index([projectId, transactionDate])
   @@index([facilityId, source])
+  @@index([facilityId, varianceStatus])
   @@index([linkedLoanTransactionId])
   @@index([proofDocumentId])
   @@index([projectId, visibility, createdById])

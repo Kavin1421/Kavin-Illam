@@ -47,6 +47,12 @@ export const DEFAULT_FINANCIAL_ACCOUNT_SEEDS = [
     maskedIdentifier: "XXXX4210" as string | null,
   },
   {
+    name: "Canara Bank",
+    type: "BANK" as const,
+    institution: "Canara Bank",
+    maskedIdentifier: null as string | null,
+  },
+  {
     name: "Indian Bank",
     type: "BANK" as const,
     institution: "Indian Bank",

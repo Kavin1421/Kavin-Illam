@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { EmiScheduleForm } from "@/components/bank-repayments/bank-repayment-forms";
+import { InterestDerivationPanel } from "@/components/bank-repayments/interest-derivation-panel";
+import { VarianceBadge } from "@/components/bank-repayments/variance-badge";
 import { buttonVariants } from "@/components/ui/button";
-import { formatDate } from "@/lib/dates";
+import { formatDate, formatDateInput } from "@/lib/dates";
 import { formatInrFromPaise, rupeeInputFromPaise } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { roleHasPermission } from "@/server/authorization";
@@ -42,6 +44,10 @@ export default async function BankRepaymentsPage({
     repayments,
     schedule,
     missedCount,
+    suggestedEmiPaise,
+    nextInstallment,
+    reconciliation,
+    currentShortfall,
     currentPeriod,
   } = await getBankRepaymentOverview(slug);
 
@@ -90,11 +96,13 @@ export default async function BankRepaymentsPage({
     return true;
   });
 
-  const currentUnpaid = !repayments.some(
-    (row) =>
-      row.periodYear === currentPeriod.year &&
-      row.periodMonth === currentPeriod.month,
-  );
+  const currentPeriodRepayment =
+    repayments.find(
+      (row) =>
+        row.periodYear === currentPeriod.year &&
+        row.periodMonth === currentPeriod.month,
+    ) ?? null;
+  const currentUnpaid = !currentPeriodRepayment;
   const recentSchedule = schedule.slice(-12);
 
   return (
@@ -112,6 +120,17 @@ export default async function BankRepaymentsPage({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {canEdit && currentShortfall ? (
+            <Link
+              href={`/p/${slug}/bank-repayments/${currentShortfall.repaymentId}/edit?topUp=1`}
+              className={cn(
+                buttonVariants({ variant: "outline" }),
+                "border-amber-300/50 bg-amber-400/10 text-amber-50 hover:bg-amber-400/20",
+              )}
+            >
+              Pay remaining {formatInrFromPaise(currentShortfall.shortfallPaise)}
+            </Link>
+          ) : null}
           {canCreate && currentUnpaid ? (
             <Link
               href={`/p/${slug}/bank-repayments/new?year=${currentPeriod.year}&month=${currentPeriod.month}`}
@@ -141,18 +160,49 @@ export default async function BankRepaymentsPage({
         </div>
       ) : null}
 
+      {(reconciliation.shortfallCount > 0 || reconciliation.excessCount > 0) && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {reconciliation.shortfallCount > 0 ? (
+            <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-50">
+              <strong className="font-semibold">
+                {reconciliation.shortfallCount}
+              </strong>{" "}
+              shortfall month
+              {reconciliation.shortfallCount === 1 ? "" : "s"} · balance{" "}
+              {formatInrFromPaise(reconciliation.totalShortfallPaise)}
+            </div>
+          ) : null}
+          {reconciliation.excessCount > 0 ? (
+            <div className="rounded-2xl border border-sky-400/30 bg-sky-400/10 px-4 py-3 text-sm text-sky-50">
+              <strong className="font-semibold">
+                {reconciliation.excessCount}
+              </strong>{" "}
+              excess month
+              {reconciliation.excessCount === 1 ? "" : "s"} ·{" "}
+              {formatInrFromPaise(reconciliation.totalExcessPaise)} over
+            </div>
+          ) : null}
+        </div>
+      )}
+
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric
-          label="Expected EMI"
+          label={
+            nextInstallment?.inMoratorium
+              ? "Interest due"
+              : "Expected this month"
+          }
           value={
-            facility.expectedEmiAmount != null
-              ? formatInrFromPaise(facility.expectedEmiAmount)
+            suggestedEmiPaise != null
+              ? formatInrFromPaise(suggestedEmiPaise)
               : "—"
           }
           hint={
-            facility.emiDueDay
-              ? `Due day ${facility.emiDueDay} each month`
-              : "Set schedule below"
+            nextInstallment
+              ? `${nextInstallment.inMoratorium ? "Moratorium · " : ""}Due ${nextInstallment.dueDate} · day ${facility.emiDueDay ?? 12}`
+              : facility.emiDueDay
+                ? `Due day ${facility.emiDueDay} each month`
+                : "Set schedule below"
           }
           tone="sky"
         />
@@ -169,12 +219,27 @@ export default async function BankRepaymentsPage({
           tone="rose"
         />
         <Metric
-          label="Installments logged"
-          value={String(repayments.length)}
-          hint={`${repayments.filter((r) => r.source === "OWN_FUNDS").length} own · ${repayments.filter((r) => r.source === "LOAN_WALLET").length} wallet`}
+          label="Matched months"
+          value={String(reconciliation.matchCount)}
+          hint={`${repayments.length} logged · ${reconciliation.shortfallCount} short · ${reconciliation.excessCount} excess`}
           tone="teal"
         />
       </div>
+
+      {nextInstallment ? (
+        <InterestDerivationPanel
+          slug={slug}
+          expectation={nextInstallment}
+          annualRateBps={facility.interestRateBps}
+          periodYear={currentPeriod.year}
+          periodMonth={currentPeriod.month}
+          repaymentId={currentPeriodRepayment?.id ?? null}
+          paidPaise={currentPeriodRepayment?.amount ?? null}
+          varianceStatus={currentPeriodRepayment?.varianceStatus ?? null}
+          variancePaise={currentPeriodRepayment?.variancePaise ?? null}
+          surface="dark"
+        />
+      ) : null}
 
       <section className="overflow-hidden rounded-[28px] border border-white/10 bg-white shadow-[0_20px_50px_rgba(2,44,34,0.16)]">
         <div className="border-b border-slate-100 px-4 py-4 sm:px-5">
@@ -236,21 +301,38 @@ export default async function BankRepaymentsPage({
           <div className="border-t border-slate-100 px-4 py-5 sm:px-5">
             <EmiScheduleForm
               slug={slug}
+              suggestedEmiPaise={suggestedEmiPaise}
+              nextInstallmentHint={
+                nextInstallment
+                  ? nextInstallment.inMoratorium
+                    ? "interest only on credited principal"
+                    : "reducing-balance EMI after moratorium"
+                  : null
+              }
               initial={{
                 expectedEmiRupees:
                   facility.expectedEmiAmount != null
                     ? rupeeInputFromPaise(facility.expectedEmiAmount)
                     : "",
                 emiDueDay:
-                  facility.emiDueDay != null ? String(facility.emiDueDay) : "",
+                  facility.emiDueDay != null
+                    ? String(facility.emiDueDay)
+                    : "12",
                 emiStartYear:
                   facility.emiStartYear != null
                     ? String(facility.emiStartYear)
-                    : "",
+                    : "2026",
                 emiStartMonth:
                   facility.emiStartMonth != null
                     ? String(facility.emiStartMonth)
-                    : "",
+                    : "12",
+                moratoriumEnabled: Boolean(facility.moratoriumEnabled),
+                moratoriumStartDate: facility.moratoriumStartDate
+                  ? formatDateInput(facility.moratoriumStartDate)
+                  : "2026-11-16",
+                moratoriumEndDate: facility.moratoriumEndDate
+                  ? formatDateInput(facility.moratoriumEndDate)
+                  : "2027-12-11",
               }}
             />
           </div>
@@ -335,6 +417,10 @@ export default async function BankRepaymentsPage({
                             {proofCount} proof{proofCount === 1 ? "" : "s"}
                           </span>
                         ) : null}
+                        <VarianceBadge
+                          status={row.varianceStatus ?? "UNSET"}
+                          variancePaise={row.variancePaise ?? 0}
+                        />
                       </div>
                       <p className="truncate text-sm font-medium text-slate-900">
                         {row.description ||
