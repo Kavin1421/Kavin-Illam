@@ -3,6 +3,7 @@ import {
   Activity,
   BarChart3,
   BookOpen,
+  CalendarClock,
   CheckSquare,
   FileText,
   Flag,
@@ -70,6 +71,11 @@ export function projectNavGroups(slug: string): ShellNavGroup[] {
       items: [
         { href: `${base}/finance`, label: "Finance", icon: Wallet },
         { href: `${base}/loans`, label: "Home loan", icon: Landmark },
+        {
+          href: `${base}/bank-repayments`,
+          label: "Bank repayment",
+          icon: CalendarClock,
+        },
         { href: `${base}/budget`, label: "Budget", icon: PiggyBank },
         { href: `${base}/advances`, label: "Advances", icon: HandCoins },
         {

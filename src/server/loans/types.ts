@@ -10,6 +10,10 @@ export type LoanFacility = {
   sanctionedAmount: number;
   interestRateBps: number | null;
   tenureMonths: number | null;
+  expectedEmiAmount: number | null;
+  emiDueDay: number | null;
+  emiStartYear: number | null;
+  emiStartMonth: number | null;
   currency: string;
   status: string;
   notes: string | null;

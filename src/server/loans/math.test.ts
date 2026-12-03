@@ -29,7 +29,18 @@ describe("loan math", () => {
     expect(balances.diverted).toBe(10_000_00);
     expect(balances.repaidRotational).toBe(10_000_00);
     expect(balances.openRotational).toBe(0);
+    expect(balances.bankRepaidFromWallet).toBe(0);
     expect(balances.available).toBe(20_00_000_00);
+  });
+
+  it("reduces available when bank EMI is paid from the loan wallet", () => {
+    const rows = [
+      { id: "d1", type: "DISBURSEMENT", amount: 25_00_000_00 },
+      { id: "b1", type: "DEBIT_BANK_REPAYMENT", amount: 50_000_00 },
+    ];
+    const balances = computeLoanBalances(sanctioned, rows);
+    expect(balances.bankRepaidFromWallet).toBe(50_000_00);
+    expect(balances.available).toBe(24_50_000_00);
   });
 
   it("keeps rotational outstanding until fully repaid", () => {

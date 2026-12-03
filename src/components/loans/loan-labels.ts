@@ -10,6 +10,8 @@ export function loanTypeBadgeClass(type: string): string {
       return "bg-amber-100 text-amber-900";
     case "CREDIT_REPAYMENT":
       return "bg-violet-100 text-violet-800";
+    case "DEBIT_BANK_REPAYMENT":
+      return "bg-rose-100 text-rose-800";
     default:
       return "bg-slate-100 text-slate-700";
   }
@@ -25,6 +27,8 @@ export function loanTypeShortLabel(type: string): string {
       return "Rotational";
     case "CREDIT_REPAYMENT":
       return "Repayment";
+    case "DEBIT_BANK_REPAYMENT":
+      return "Bank EMI";
     default:
       return type;
   }

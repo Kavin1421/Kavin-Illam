@@ -264,11 +264,17 @@ export default async function LoansPage({
         />
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-teal-50/90">
           Construction spent{" "}
           <span className="font-semibold text-white">
             {formatInrFromPaise(balances.spentConstruction)}
+          </span>
+        </div>
+        <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-teal-50/90">
+          Bank repaid (wallet){" "}
+          <span className="font-semibold text-white">
+            {formatInrFromPaise(balances.bankRepaidFromWallet)}
           </span>
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-teal-50/90">

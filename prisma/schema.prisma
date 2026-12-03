@@ -197,6 +197,8 @@ model User {
   loanFacilitiesCreated LoanFacility[] @relation("LoanFacilityCreator")
   loanTransactionsCreated LoanTransaction[] @relation("LoanTransactionCreator")
   loanTransactionsDeleted LoanTransaction[] @relation("LoanTransactionDeleter")
+  bankRepaymentsCreated BankRepayment[] @relation("BankRepaymentCreator")
+  bankRepaymentsDeleted BankRepayment[] @relation("BankRepaymentDeleter")
 }
 
 model Account {
@@ -272,6 +274,7 @@ model Project {
   accessRequests ProjectAccessRequest[]
   loanFacility LoanFacility?
   loanTransactions LoanTransaction[]
+  bankRepayments BankRepayment[]
 
   @@index([ownerId, status])
   @@index([status, updatedAt])
@@ -636,6 +639,7 @@ model Document {
   access     DocumentAccess[]
   proofForTransactions FinancialTransaction[] @relation("TransactionProof")
   proofForLoanTransactions LoanTransaction[] @relation("LoanTransactionProof")
+  proofForBankRepayments BankRepayment[] @relation("BankRepaymentProof")
 
   @@unique([projectId, documentNumber])
   @@index([projectId, category])
@@ -872,6 +876,15 @@ enum LoanTransactionType {
   DEBIT_CONSTRUCTION
   DEBIT_OTHER
   CREDIT_REPAYMENT
+  /// Monthly bank EMI paid from the Home Loan wallet (reduces available).
+  DEBIT_BANK_REPAYMENT
+}
+
+enum BankRepaymentSource {
+  /// Debits Home Loan available via linked DEBIT_BANK_REPAYMENT.
+  LOAN_WALLET
+  /// Log only — does not touch Home Loan available.
+  OWN_FUNDS
 }
 
 /// One Home Loan facility per project. Independent of Finance / Budget ledgers.
@@ -886,6 +899,13 @@ model LoanFacility {
   interestRateBps   Int?
   /// Tenure in months. Display only in v1.
   tenureMonths      Int?
+  /// Expected monthly EMI to the bank (paise). Schedule display + prefill.
+  expectedEmiAmount Int?
+  /// Due day of month (1–28) in Asia/Kolkata.
+  emiDueDay         Int?
+  /// First schedule month (inclusive).
+  emiStartYear      Int?
+  emiStartMonth     Int?
   currency          String             @default("INR")
   status            LoanFacilityStatus @default(ACTIVE)
   notes             String?
@@ -895,9 +915,10 @@ model LoanFacility {
   deletedAt         DateTime?
   deletedById       String?            @db.ObjectId
 
-  project      Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  createdBy    User              @relation("LoanFacilityCreator", fields: [createdById], references: [id], onDelete: Cascade)
-  transactions LoanTransaction[]
+  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy       User             @relation("LoanFacilityCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  transactions    LoanTransaction[]
+  bankRepayments  BankRepayment[]
 
   @@index([projectId, status])
 }
@@ -952,6 +973,52 @@ model LoanTransaction {
   @@index([repaymentBatchId])
   @@index([projectId, visibility, createdById])
   @@index([proofDocumentId])
+}
+
+/// Monthly EMI paid to the bank. Own-funds rows are log-only; loan-wallet rows link a DEBIT_BANK_REPAYMENT.
+model BankRepayment {
+  id                       String              @id @default(auto()) @map("_id") @db.ObjectId
+  projectId                String              @db.ObjectId
+  facilityId               String              @db.ObjectId
+  periodYear               Int
+  periodMonth              Int
+  /// Total paid to bank this period (paise).
+  amount                   Int
+  currency                 String              @default("INR")
+  transactionDate          DateTime
+  source                   BankRepaymentSource
+  paymentMethod            PaymentMethod?
+  referenceNumber          String?
+  description              String?
+  notes                    String?
+  /// Optional user-entered split (no EMI engine).
+  principalPortion         Int?
+  interestPortion          Int?
+  proofDocumentId          String?             @db.ObjectId
+  proofDocumentIds         String[]            @db.ObjectId @default([])
+  /// Set when source = LOAN_WALLET.
+  linkedLoanTransactionId  String?             @db.ObjectId
+  visibility               Visibility          @default(PROJECT_SHARED)
+  allowedUserIds           String[]            @db.ObjectId
+  createdById              String              @db.ObjectId
+  createdAt                DateTime            @default(now())
+  updatedAt                DateTime            @updatedAt
+  deletedAt                DateTime?
+  deletedById              String?             @db.ObjectId
+  deletionReason           String?
+
+  project       Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  facility      LoanFacility   @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  proofDocument Document?      @relation("BankRepaymentProof", fields: [proofDocumentId], references: [id], onDelete: SetNull)
+  createdBy     User           @relation("BankRepaymentCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  deletedBy     User?          @relation("BankRepaymentDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
+
+  @@unique([facilityId, periodYear, periodMonth])
+  @@index([projectId, transactionDate])
+  @@index([facilityId, source])
+  @@index([linkedLoanTransactionId])
+  @@index([proofDocumentId])
+  @@index([projectId, visibility, createdById])
 }
 
 /// Human-readable project feed. Visibility mirrors the related resource.

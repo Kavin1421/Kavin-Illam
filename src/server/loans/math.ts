@@ -18,6 +18,8 @@ export type LoanBalances = {
   diverted: number;
   repaidRotational: number;
   openRotational: number;
+  /** Monthly bank EMI paid from the Home Loan wallet. */
+  bankRepaidFromWallet: number;
   available: number;
 };
 
@@ -40,6 +42,7 @@ export function computeLoanBalances(
   let spentConstruction = 0;
   let diverted = 0;
   let repaidRotational = 0;
+  let bankRepaidFromWallet = 0;
 
   for (const row of rows) {
     if (!isActive(row)) continue;
@@ -57,6 +60,9 @@ export function computeLoanBalances(
       case "CREDIT_REPAYMENT":
         repaidRotational += row.amount;
         break;
+      case "DEBIT_BANK_REPAYMENT":
+        bankRepaidFromWallet += row.amount;
+        break;
       default:
         break;
     }
@@ -64,7 +70,11 @@ export function computeLoanBalances(
 
   const openRotational = diverted - repaidRotational;
   const available =
-    disbursed - spentConstruction - diverted + repaidRotational;
+    disbursed -
+    spentConstruction -
+    diverted -
+    bankRepaidFromWallet +
+    repaidRotational;
 
   return {
     sanctioned: sanctionedPaise,
@@ -73,6 +83,7 @@ export function computeLoanBalances(
     diverted,
     repaidRotational,
     openRotational,
+    bankRepaidFromWallet,
     available,
   };
 }

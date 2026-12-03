@@ -1347,6 +1347,8 @@ function typeLabel(type: string): string {
       return "rotational debit";
     case "CREDIT_REPAYMENT":
       return "repayment";
+    case "DEBIT_BANK_REPAYMENT":
+      return "bank EMI";
     default:
       return "transaction";
   }

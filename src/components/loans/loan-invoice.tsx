@@ -84,6 +84,8 @@ function typeTitle(type: string): string {
       return "Rotational debit";
     case "CREDIT_REPAYMENT":
       return "Rotational repayment";
+    case "DEBIT_BANK_REPAYMENT":
+      return "Bank EMI (loan wallet)";
     default:
       return "Loan receipt";
   }

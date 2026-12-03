@@ -7,7 +7,7 @@ import { rewriteSoftDeleteArgs } from "@/server/db/soft-delete";
  * Bump when adding Prisma models so Next.js HMR does not keep a stale
  * global client missing new delegates.
  */
-const PRISMA_CLIENT_REV = 11;
+const PRISMA_CLIENT_REV = 12;
 
 type PrismaClientExtended = ReturnType<typeof createPrismaClient>;
 
@@ -43,7 +43,10 @@ function isUsable(client: PrismaClientExtended | undefined): client is PrismaCli
     ).loanFacility?.findFirst === "function" &&
     typeof (
       client as { loanTransaction?: { findMany?: unknown } }
-    ).loanTransaction?.findMany === "function"
+    ).loanTransaction?.findMany === "function" &&
+    typeof (
+      client as { bankRepayment?: { findMany?: unknown } }
+    ).bankRepayment?.findMany === "function"
   );
 }
 
@@ -70,7 +73,7 @@ function getClient(): PrismaClientExtended {
   const client = createPrismaClient();
   if (!isUsable(client)) {
     throw new Error(
-      "Prisma Client is missing LoanFacility (or ProjectAccessRequest). Run `pnpm exec prisma generate` and restart the dev server.",
+      "Prisma Client is missing BankRepayment/LoanFacility. Run `pnpm exec prisma generate` and restart the dev server.",
     );
   }
 
