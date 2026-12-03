@@ -19,13 +19,14 @@ export function varianceBadgeLabel(
   status: BankRepaymentVarianceStatus | string,
   variancePaise = 0,
 ): string {
+  const absPaise = Math.round(Math.abs(variancePaise));
   switch (status) {
     case "MATCH":
       return "Match";
     case "SHORTFALL":
-      return `Balance ${formatInrFromPaise(Math.abs(variancePaise))}`;
+      return `Balance ${formatInrFromPaise(absPaise)}`;
     case "EXCESS":
-      return `Excess ${formatInrFromPaise(Math.abs(variancePaise))}`;
+      return `Excess ${formatInrFromPaise(absPaise)}`;
     default:
       return "No expected EMI";
   }

@@ -77,7 +77,7 @@ export function InterestDerivationPanel({
       const url = repaymentId
         ? `/api/p/${slug}/bank-repayments/${repaymentId}/pdf?derivation=${derivation}&proofs=${proofs}`
         : `/api/p/${slug}/bank-repayments/period/pdf?year=${periodYear}&month=${periodMonth}&derivation=${derivation}&proofs=${proofs}`;
-      const res = await fetch(url);
+      const res = await fetch(url, { cache: "no-store" });
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as {
           error?: string;
@@ -87,13 +87,18 @@ export function InterestDerivationPanel({
       const blob = await res.blob();
       const disposition = res.headers.get("Content-Disposition") ?? "";
       const match = /filename="([^"]+)"/.exec(disposition);
+      const objectUrl = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
-      anchor.href = URL.createObjectURL(blob);
+      anchor.href = objectUrl;
       anchor.download =
         match?.[1] ??
         `Bank-EMI-${periodYear}-${String(periodMonth).padStart(2, "0")}.pdf`;
+      anchor.rel = "noopener";
+      document.body.appendChild(anchor);
       anchor.click();
-      URL.revokeObjectURL(anchor.href);
+      anchor.remove();
+      // Delay revoke so installed PWA / iOS can finish reading the blob.
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
     } catch (err) {
       setError(err instanceof Error ? err.message : "PDF download failed.");
     } finally {
@@ -207,9 +212,9 @@ export function InterestDerivationPanel({
                 </p>
                 <p className="font-semibold text-[#0a0f1a]">
                   {resolvedVariancePaise != null &&
-                  Number.isInteger(resolvedVariancePaise) &&
-                  resolvedVariancePaise !== 0
-                    ? `${resolvedVariancePaise > 0 ? "+" : "−"}${formatInrFromPaise(Math.abs(resolvedVariancePaise))}`
+                  Number.isFinite(resolvedVariancePaise) &&
+                  Math.round(resolvedVariancePaise) !== 0
+                    ? `${resolvedVariancePaise > 0 ? "+" : "−"}${formatInrFromPaise(Math.abs(Math.round(resolvedVariancePaise)))}`
                     : formatInrFromPaise(0)}
                 </p>
               </div>
