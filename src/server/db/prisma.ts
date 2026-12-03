@@ -8,7 +8,7 @@ import { rewriteSoftDeleteArgs } from "@/server/db/soft-delete";
  * global client missing new delegates.
  */
 /** Bump after `prisma generate` so HMR drops the in-memory client. */
-const PRISMA_CLIENT_REV = 17;
+const PRISMA_CLIENT_REV = 18;
 
 type PrismaClientExtended = ReturnType<typeof createPrismaClient>;
 
@@ -61,6 +61,9 @@ function isUsable(client: PrismaClientExtended | undefined): client is PrismaCli
     typeof (
       client as { bankRepayment?: { findMany?: unknown } }
     ).bankRepayment?.findMany === "function" &&
+    typeof (
+      client as { loanInterestRateHistory?: { findMany?: unknown } }
+    ).loanInterestRateHistory?.findMany === "function" &&
     loanFacilityKnowsMoratorium(client)
   );
 }
@@ -88,7 +91,7 @@ function getClient(): PrismaClientExtended {
   const client = createPrismaClient();
   if (!isUsable(client)) {
     throw new Error(
-      "Prisma Client is stale (missing LoanFacility.moratoriumEnabled). Run `pnpm exec prisma generate`, stop `pnpm dev`, then start it again.",
+      "Prisma Client is stale (missing LoanInterestRateHistory). Run `pnpm exec prisma generate`, stop `pnpm dev`, then start it again.",
     );
   }
 

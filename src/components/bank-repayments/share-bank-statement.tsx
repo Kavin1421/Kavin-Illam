@@ -1,0 +1,138 @@
+"use client";
+
+import { useState } from "react";
+
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { CANARA_HOME_LOAN } from "@/server/loans/canara-home-loan";
+
+export function ShareBankStatementControls({
+  slug,
+  periodYear,
+  periodMonth,
+  repaymentId,
+  talkingPoint,
+  expectedLabel,
+  paidLabel,
+  includeDerivation,
+  includeProofs,
+}: {
+  slug: string;
+  periodYear: number;
+  periodMonth: number;
+  repaymentId?: string | null;
+  talkingPoint: string;
+  expectedLabel: string;
+  paidLabel: string;
+  includeDerivation: boolean;
+  includeProofs: boolean;
+}) {
+  const [status, setStatus] = useState<string | null>(null);
+
+  const message = [
+    talkingPoint,
+    `Expected: ${expectedLabel}`,
+    `Paid: ${paidLabel}`,
+    `A/c ${CANARA_HOME_LOAN.accountNumber} · IFSC ${CANARA_HOME_LOAN.ifsc}`,
+    `Holder ${CANARA_HOME_LOAN.accountHolderName}`,
+  ].join("\n");
+
+  function pdfUrl() {
+    const derivation = includeDerivation ? "1" : "0";
+    const proofs = includeProofs ? "1" : "0";
+    if (repaymentId) {
+      return `/api/p/${slug}/bank-repayments/${repaymentId}/pdf?derivation=${derivation}&proofs=${proofs}`;
+    }
+    return `/api/p/${slug}/bank-repayments/period/pdf?year=${periodYear}&month=${periodMonth}&derivation=${derivation}&proofs=${proofs}`;
+  }
+
+  async function copyMessage() {
+    try {
+      await navigator.clipboard.writeText(message);
+      setStatus("Copied talking point.");
+    } catch {
+      setStatus("Could not copy.");
+    }
+  }
+
+  function openWhatsApp() {
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(message)}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
+  }
+
+  async function sharePdf() {
+    setStatus(null);
+    try {
+      const res = await fetch(pdfUrl());
+      if (!res.ok) throw new Error("PDF failed.");
+      const blob = await res.blob();
+      const disposition = res.headers.get("Content-Disposition") ?? "";
+      const match = /filename="([^"]+)"/.exec(disposition);
+      const fileName =
+        match?.[1] ??
+        `Bank-EMI-${periodYear}-${String(periodMonth).padStart(2, "0")}.pdf`;
+      const file = new File([blob], fileName, { type: "application/pdf" });
+      const canShareFiles =
+        typeof navigator.canShare === "function" &&
+        navigator.canShare({ files: [file] });
+      if (canShareFiles && typeof navigator.share === "function") {
+        await navigator.share({
+          files: [file],
+          title: fileName,
+          text: message,
+        });
+        setStatus("Shared.");
+        return;
+      }
+      const anchor = document.createElement("a");
+      anchor.href = URL.createObjectURL(blob);
+      anchor.download = fileName;
+      anchor.click();
+      URL.revokeObjectURL(anchor.href);
+      setStatus("PDF downloaded — attach it in WhatsApp.");
+    } catch {
+      setStatus("Could not share PDF.");
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        onClick={() => void copyMessage()}
+        className={cn(
+          buttonVariants({ variant: "outline" }),
+          "h-10 rounded-sm border-[#c5ccd6] bg-white px-3 text-[#0a0f1a]",
+        )}
+      >
+        Copy note
+      </button>
+      <button
+        type="button"
+        onClick={openWhatsApp}
+        className={cn(
+          buttonVariants({ variant: "outline" }),
+          "h-10 rounded-sm border-[#c5ccd6] bg-white px-3 text-[#0a0f1a]",
+        )}
+      >
+        WhatsApp
+      </button>
+      <button
+        type="button"
+        onClick={() => void sharePdf()}
+        className={cn(
+          buttonVariants({ variant: "outline" }),
+          "h-10 rounded-sm border-[#c5ccd6] bg-white px-3 text-[#0a0f1a]",
+        )}
+      >
+        Share PDF
+      </button>
+      {status ? (
+        <p className="w-full text-xs text-[#6b7280]">{status}</p>
+      ) : null}
+    </div>
+  );
+}

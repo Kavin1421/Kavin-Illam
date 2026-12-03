@@ -129,6 +129,90 @@ function paymentMethodOrNull(value?: string): PaymentMethod | null {
   return value as PaymentMethod;
 }
 
+type RateHistoryDb = {
+  loanInterestRateHistory: {
+    findMany: (args?: object) => Promise<
+      Array<{
+        id: string;
+        annualRateBps: number;
+        effectiveFrom: Date;
+        note: string | null;
+        createdAt: Date;
+      }>
+    >;
+    findFirst: (args?: object) => Promise<{ id: string } | null>;
+    create: (args: object) => Promise<{ id: string }>;
+  };
+};
+
+const rateHistoryDb = prisma as unknown as RateHistoryDb;
+
+function parseEffectiveFromYmd(value: string): Date {
+  const ymd = value.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
+    throw new AppError("VALIDATION", "Enter rate effective-from as YYYY-MM-DD.");
+  }
+  const date = new Date(`${ymd}T12:00:00+05:30`);
+  if (Number.isNaN(date.getTime())) {
+    throw new AppError("VALIDATION", "Invalid rate effective-from date.");
+  }
+  return date;
+}
+
+async function appendInterestRateHistory(params: {
+  facilityId: string;
+  annualRateBps: number;
+  effectiveFromYmd: string;
+  createdById: string;
+  note?: string;
+}) {
+  await rateHistoryDb.loanInterestRateHistory.create({
+    data: {
+      facilityId: params.facilityId,
+      annualRateBps: params.annualRateBps,
+      effectiveFrom: parseEffectiveFromYmd(params.effectiveFromYmd),
+      note: params.note?.trim() || null,
+      createdById: params.createdById,
+    },
+  });
+}
+
+async function ensureInitialRateHistory(params: {
+  facilityId: string;
+  annualRateBps: number;
+  createdById: string;
+}) {
+  const existing = await rateHistoryDb.loanInterestRateHistory.findFirst({
+    where: { facilityId: params.facilityId },
+  });
+  if (existing) return;
+  await appendInterestRateHistory({
+    facilityId: params.facilityId,
+    annualRateBps: params.annualRateBps,
+    effectiveFromYmd: formatDateInput(new Date()),
+    createdById: params.createdById,
+    note: "Backfilled from facility rate",
+  });
+}
+
+export async function listInterestRateHistory(facilityId: string) {
+  try {
+    const rows = await rateHistoryDb.loanInterestRateHistory.findMany({
+      where: { facilityId },
+      orderBy: { effectiveFrom: "desc" },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      annualRateBps: row.annualRateBps,
+      effectiveFrom: formatDateInput(row.effectiveFrom),
+      note: row.note,
+      createdAt: row.createdAt,
+    }));
+  } catch {
+    return [];
+  }
+}
+
 function readProofDocumentIds(row: unknown): string[] {
   if (!row || typeof row !== "object") return [];
   const value = (row as { proofDocumentIds?: unknown }).proofDocumentIds;
@@ -302,10 +386,19 @@ export async function getLoanOverview(slug: string) {
       balances: null,
       transactions: emptyTxns,
       openDiversions: emptyOpen,
+      rateHistory: [] as Awaited<ReturnType<typeof listInterestRateHistory>>,
     };
   }
 
   const facility = withCanaraFacilityDefaults(rawFacility);
+  if (facility.interestRateBps != null && facility.interestRateBps > 0) {
+    await ensureInitialRateHistory({
+      facilityId: facility.id,
+      annualRateBps: facility.interestRateBps,
+      createdById: ctx.user.id,
+    });
+  }
+  const rateHistory = await listInterestRateHistory(facility.id);
 
   const rows = await loadActiveTxnRows(facility.id);
   const txnRows = asTxnRows(rows);
@@ -348,6 +441,7 @@ export async function getLoanOverview(slug: string) {
     balances,
     transactions,
     openDiversions,
+    rateHistory,
   };
 }
 
@@ -670,13 +764,24 @@ export async function createLoanFacility(slug: string, input: unknown) {
     },
   });
 
+  if (interestRateBps != null && interestRateBps > 0) {
+    await appendInterestRateHistory({
+      facilityId: facility.id,
+      annualRateBps: interestRateBps,
+      effectiveFromYmd:
+        parsed.data.rateEffectiveFrom?.trim() || formatDateInput(new Date()),
+      createdById: ctx.user.id,
+      note: "Initial contract rate",
+    });
+  }
+
   await recordAuditEvent({
     projectId: ctx.project.id,
     actorId: ctx.user.id,
     action: "CREATE",
     entityType: "LoanFacility",
     entityId: facility.id,
-    metadata: { sanctionedAmount },
+    metadata: { sanctionedAmount, interestRateBps },
     activity: {
       message: `${actorLabel(ctx.user)} set up the Home Loan (${formatInrFromPaise(sanctionedAmount)} sanctioned).`,
       href: `/p/${slug}/loans`,
@@ -743,13 +848,38 @@ export async function updateLoanFacility(slug: string, input: unknown) {
     },
   });
 
+  if (
+    interestRateBps != null &&
+    interestRateBps > 0 &&
+    interestRateBps !== facility.interestRateBps
+  ) {
+    await appendInterestRateHistory({
+      facilityId: facility.id,
+      annualRateBps: interestRateBps,
+      effectiveFromYmd:
+        parsed.data.rateEffectiveFrom?.trim() || formatDateInput(new Date()),
+      createdById: ctx.user.id,
+      note: "Rate change",
+    });
+  } else if (interestRateBps != null && interestRateBps > 0) {
+    await ensureInitialRateHistory({
+      facilityId: facility.id,
+      annualRateBps: interestRateBps,
+      createdById: ctx.user.id,
+    });
+  }
+
   await recordAuditEvent({
     projectId: ctx.project.id,
     actorId: ctx.user.id,
     action: "UPDATE",
     entityType: "LoanFacility",
     entityId: facility.id,
-    metadata: { sanctionedAmount },
+    metadata: {
+      sanctionedAmount,
+      interestRateBps,
+      previousInterestRateBps: facility.interestRateBps,
+    },
     activity: {
       message: `${actorLabel(ctx.user)} updated the Home Loan facility.`,
       href: `/p/${slug}/loans`,

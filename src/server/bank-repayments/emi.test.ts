@@ -34,12 +34,14 @@ describe("daily interest accrual (365-day)", () => {
       toDate: "2026-11-29",
       days: 14,
       principalPaise: 25_00_000_00,
+      annualRateBps: 745,
     });
     expect(result.segments[1]).toMatchObject({
       fromDate: "2026-11-30",
       toDate: "2026-12-12",
       days: 13,
       principalPaise: 35_00_000_00,
+      annualRateBps: 745,
     });
 
     // Exact: 25L*7.45%/365*14 + 35L*7.45%/365*13
@@ -110,6 +112,24 @@ describe("classifyVariance", () => {
     expect(
       varianceTalkingPoint("MATCH", 16_419_00, 16_419_00, 0),
     ).toContain("reconciled");
+  });
+});
+
+describe("rate schedule boundaries", () => {
+  it("splits segments when rate changes mid-window", () => {
+    const result = accrueInterestPaise({
+      credits: [{ date: "2026-11-16", amountPaise: 25_00_000_00 }],
+      annualRateBps: 745,
+      rateSchedule: [
+        { effectiveFrom: "2026-11-16", annualRateBps: 745 },
+        { effectiveFrom: "2026-11-30", annualRateBps: 750 },
+      ],
+      fromDate: "2026-11-16",
+      toDate: "2026-12-12",
+    });
+    expect(result.segments.length).toBeGreaterThanOrEqual(2);
+    expect(result.segments[0]?.annualRateBps).toBe(745);
+    expect(result.segments.some((s) => s.annualRateBps === 750)).toBe(true);
   });
 });
 

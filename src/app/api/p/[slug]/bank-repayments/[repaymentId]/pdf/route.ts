@@ -9,12 +9,14 @@ export async function GET(
 ) {
   try {
     const { slug, repaymentId } = await context.params;
-    const includeDerivation =
-      new URL(request.url).searchParams.get("derivation") !== "0";
+    const params = new URL(request.url).searchParams;
+    const includeDerivation = params.get("derivation") !== "0";
+    const includeProofs = params.get("proofs") !== "0";
     const pdf = await generatePaidBankEmiPdf(
       slug,
       repaymentId,
       includeDerivation,
+      includeProofs,
     );
 
     return new NextResponse(new Uint8Array(pdf.bytes), {

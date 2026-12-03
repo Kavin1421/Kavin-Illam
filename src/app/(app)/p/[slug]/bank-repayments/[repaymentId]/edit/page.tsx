@@ -91,6 +91,10 @@ export default async function EditBankRepaymentPage({
             repayment.interestPortion != null
               ? rupeeInputFromPaise(repayment.interestPortion)
               : "",
+          bankDemandRupees:
+            repayment.bankDemandPaise != null
+              ? rupeeInputFromPaise(repayment.bankDemandPaise)
+              : "",
         }}
       />
     </LoanPaperShell>

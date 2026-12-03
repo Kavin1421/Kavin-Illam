@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { EmiScheduleForm } from "@/components/bank-repayments/bank-repayment-forms";
+import { FyCertificateDownload } from "@/components/bank-repayments/fy-certificate-download";
 import { InterestDerivationPanel } from "@/components/bank-repayments/interest-derivation-panel";
 import { VarianceBadge } from "@/components/bank-repayments/variance-badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -119,7 +120,15 @@ export default async function BankRepaymentsPage({
             {facility.lenderName || "Home Loan"} · monthly EMI with screenshots
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-end gap-3">
+          <FyCertificateDownload
+            slug={slug}
+            defaultFyStartYear={
+              currentPeriod.month >= 4
+                ? currentPeriod.year
+                : currentPeriod.year - 1
+            }
+          />
           {canEdit && currentShortfall ? (
             <Link
               href={`/p/${slug}/bank-repayments/${currentShortfall.repaymentId}/edit?topUp=1`}

@@ -54,6 +54,7 @@ export function LoanFacilityForm({
   slug,
   mode,
   initial,
+  rateHistory = [],
 }: {
   slug: string;
   mode: "create" | "edit";
@@ -64,9 +65,15 @@ export function LoanFacilityForm({
     bankBranch?: string | null;
     sanctionedRupees: string;
     interestRatePercent?: string;
+    rateEffectiveFrom?: string;
     tenureMonths?: string;
     notes?: string | null;
   };
+  rateHistory?: Array<{
+    annualRateBps: number;
+    effectiveFrom: string;
+    note: string | null;
+  }>;
 }) {
   const action =
     mode === "create"
@@ -164,7 +171,23 @@ export function LoanFacilityForm({
             className={paperInput}
           />
           <p className="text-xs text-slate-500">
-            Used with sanctioned amount + tenure for suggested EMI.
+            Used with sanctioned amount + tenure for suggested EMI. Rate
+            changes are logged with an effective-from date.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="rateEffectiveFrom" className={paperLabel}>
+            Rate effective from
+          </Label>
+          <Input
+            id="rateEffectiveFrom"
+            name="rateEffectiveFrom"
+            type="date"
+            defaultValue={initial?.rateEffectiveFrom ?? ""}
+            className={paperInput}
+          />
+          <p className="text-xs text-slate-500">
+            Required when changing the rate — accrual uses this calendar day.
           </p>
         </div>
         <div className="space-y-2 sm:col-span-2 sm:max-w-xs">
@@ -196,6 +219,27 @@ export function LoanFacilityForm({
             className={paperTextarea}
           />
         </div>
+        {rateHistory.length > 0 ? (
+          <div className="space-y-2 sm:col-span-2">
+            <p className={paperLabel}>Rate history</p>
+            <ul className="divide-y divide-slate-200 rounded-sm border border-slate-200 text-sm">
+              {rateHistory.map((row) => (
+                <li
+                  key={`${row.effectiveFrom}-${row.annualRateBps}`}
+                  className="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2"
+                >
+                  <span className="font-medium text-slate-900">
+                    {(row.annualRateBps / 100).toFixed(2)}% p.a.
+                  </span>
+                  <span className="text-slate-500">
+                    from {row.effectiveFrom}
+                    {row.note ? ` · ${row.note}` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </div>
 
       <Button

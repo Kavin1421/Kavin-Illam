@@ -24,11 +24,13 @@ export async function GET(
       );
     }
     const includeDerivation = url.searchParams.get("derivation") !== "0";
+    const includeProofs = url.searchParams.get("proofs") === "1";
     const pdf = await generateAdhocBankEmiPdf(
       slug,
       year,
       month,
       includeDerivation,
+      includeProofs,
     );
 
     return new NextResponse(new Uint8Array(pdf.bytes), {

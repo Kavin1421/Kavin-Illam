@@ -1,4 +1,11 @@
-import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import {
+  Document,
+  Image,
+  Page,
+  StyleSheet,
+  Text,
+  View,
+} from "@react-pdf/renderer";
 
 import { formatDateTime } from "@/lib/dates";
 import { formatInrForPdf } from "@/lib/money";
@@ -498,11 +505,24 @@ export function BankEmiDocument({ data }: { data: BankEmiPdfData }) {
             {data.varianceTalkingPoint ||
               "Auto-computed installment shown for discussion with the bank."}
           </Text>
+          {data.bankDemandTalkingPoint ? (
+            <Text style={[styles.reconcileBody, { marginTop: 6 }]}>
+              {data.bankDemandTalkingPoint}
+            </Text>
+          ) : null}
           <View style={styles.reconcileMeta}>
             <View style={styles.reconcileMetaItem}>
-              <Text style={styles.reconcileMetaLabel}>Expected</Text>
+              <Text style={styles.reconcileMetaLabel}>Our expected</Text>
               <Text style={styles.reconcileMetaValue}>
                 {formatInrForPdf(data.expectedPaise)}
+              </Text>
+            </View>
+            <View style={styles.reconcileMetaItem}>
+              <Text style={styles.reconcileMetaLabel}>Bank demand</Text>
+              <Text style={styles.reconcileMetaValue}>
+                {data.bankDemandPaise != null
+                  ? formatInrForPdf(data.bankDemandPaise)
+                  : "—"}
               </Text>
             </View>
             <View style={styles.reconcileMetaItem}>
@@ -510,16 +530,6 @@ export function BankEmiDocument({ data }: { data: BankEmiPdfData }) {
               <Text style={styles.reconcileMetaValue}>
                 {data.paidPaise != null
                   ? formatInrForPdf(data.paidPaise)
-                  : "—"}
-              </Text>
-            </View>
-            <View style={styles.reconcileMetaItem}>
-              <Text style={styles.reconcileMetaLabel}>Difference</Text>
-              <Text style={styles.reconcileMetaValue}>
-                {data.variancePaise != null &&
-                data.varianceStatus &&
-                data.varianceStatus !== "UNSET"
-                  ? `${data.variancePaise > 0 ? "+" : "−"}${formatInrForPdf(Math.abs(data.variancePaise))}`
                   : "—"}
               </Text>
             </View>
@@ -572,6 +582,77 @@ export function BankEmiDocument({ data }: { data: BankEmiPdfData }) {
                 {formatInrForPdf(data.interestPaise)}
               </Text>
             </View>
+
+            {data.principalSteps.length > 0 ? (
+              <View>
+                <View style={[styles.sectionRule, { marginTop: 16 }]} />
+                <View style={styles.sectionHead}>
+                  <Text style={styles.sectionTitle}>Principal steps</Text>
+                  <Text style={styles.sectionHint}>
+                    Disbursement credits · outstanding after each
+                  </Text>
+                </View>
+                <View style={styles.tableHead}>
+                  <Text style={[styles.th, { width: "28%" }]}>Date</Text>
+                  <Text style={[styles.th, { width: "36%", textAlign: "right" }]}>
+                    Credit
+                  </Text>
+                  <Text style={[styles.th, { width: "36%", textAlign: "right" }]}>
+                    Outstanding
+                  </Text>
+                </View>
+                {data.principalSteps.map((step) => (
+                  <View
+                    key={step.date}
+                    style={styles.tableRow}
+                    wrap={false}
+                  >
+                    <Text style={[styles.td, { width: "28%" }]}>
+                      {shortDate(step.date)}
+                    </Text>
+                    <Text
+                      style={[styles.td, { width: "36%", textAlign: "right" }]}
+                    >
+                      {formatInrForPdf(step.creditPaise)}
+                    </Text>
+                    <Text
+                      style={[styles.td, { width: "36%", textAlign: "right" }]}
+                    >
+                      {formatInrForPdf(step.outstandingPaise)}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+
+            {data.rateSchedule.length > 1 ? (
+              <View>
+                <View style={[styles.sectionRule, { marginTop: 16 }]} />
+                <View style={styles.sectionHead}>
+                  <Text style={styles.sectionTitle}>Rate schedule</Text>
+                  <Text style={styles.sectionHint}>As-of each effective day</Text>
+                </View>
+                {data.rateSchedule.map((row) => (
+                  <View
+                    key={`${row.effectiveFrom}-${row.annualRateBps}`}
+                    style={styles.tableRow}
+                    wrap={false}
+                  >
+                    <Text style={[styles.td, { width: "50%" }]}>
+                      From {shortDate(row.effectiveFrom)}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.td,
+                        { width: "50%", textAlign: "right", fontFamily: "Helvetica-Bold" },
+                      ]}
+                    >
+                      {(row.annualRateBps / 100).toFixed(2)}% p.a.
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
           </View>
         ) : (
           <Text style={styles.noteAbsent}>
@@ -679,6 +760,55 @@ export function BankEmiDocument({ data }: { data: BankEmiPdfData }) {
           />
         </View>
       </Page>
+
+      {data.includeProofs
+        ? data.proofAnnexes.map((annex, index) => (
+            <Page
+              key={`proof-${index}-${annex.documentNumber}`}
+              size="A4"
+              style={styles.page}
+            >
+              <View style={styles.accentBar} fixed />
+              <Text style={styles.sectionTitle}>
+                Payment proof annex {index + 1}
+              </Text>
+              <Text style={[styles.sectionHint, { marginBottom: 12 }]}>
+                {annex.title} · ref {annex.documentNumber}
+              </Text>
+              {annex.imageBytes && annex.imageFormat ? (
+                // react-pdf Image has no alt prop
+                // eslint-disable-next-line jsx-a11y/alt-text -- PDF canvas image
+                <Image
+                  src={{
+                    data: annex.imageBytes,
+                    format: annex.imageFormat,
+                  }}
+                  style={{
+                    maxWidth: "100%",
+                    maxHeight: 680,
+                    objectFit: "contain",
+                  }}
+                />
+              ) : (
+                <Text style={styles.noteAbsent}>
+                  Proof on file ({annex.mimeType || "document"}): {annex.title}.
+                  Open the project Documents library for the original file.
+                </Text>
+              )}
+              <View style={styles.footer} fixed>
+                <Text style={styles.footerText}>
+                  {data.projectName} · proof annex
+                </Text>
+                <Text
+                  style={styles.footerText}
+                  render={({ pageNumber, totalPages }) =>
+                    `Page ${pageNumber} of ${totalPages}`
+                  }
+                />
+              </View>
+            </Page>
+          ))
+        : null}
     </Document>
   );
 }

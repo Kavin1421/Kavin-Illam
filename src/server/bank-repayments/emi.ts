@@ -20,10 +20,18 @@ export type DisbursementCredit = {
   amountPaise: number;
 };
 
+export type RateScheduleEntry = {
+  /** Inclusive YYYY-MM-DD. */
+  effectiveFrom: string;
+  annualRateBps: number;
+};
+
 /** Serializable inputs for Record EMI auto-calc (safe for client components). */
 export type BankRepaymentAccrualContext = {
   credits: DisbursementCredit[];
   annualRateBps: number | null;
+  /** Oldest → newest. When empty/absent, `annualRateBps` is used for the whole window. */
+  rateSchedule?: RateScheduleEntry[];
   tenureMonths: number | null;
   dueDay: number;
   moratoriumEnabled: boolean;
@@ -37,6 +45,8 @@ export type AccrualSegment = {
   toDate: string;
   days: number;
   principalPaise: number;
+  /** Rate applied for this segment (bps). */
+  annualRateBps: number;
   interestPaise: number;
 };
 
@@ -78,6 +88,58 @@ export function segmentInterestFormula(
     maximumFractionDigits: 2,
   });
   return `${currencyPrefix}${principalRupees} × ${rate}% × ${days}/365 = ${currencyPrefix}${interestRupees}`;
+}
+
+/** Latest schedule entry with effectiveFrom <= onDate; else fallbackBps. */
+export function rateBpsOnDay(
+  schedule: RateScheduleEntry[],
+  onDate: string,
+  fallbackBps: number | null | undefined,
+): number | null {
+  assertYmd(onDate);
+  let matched: RateScheduleEntry | null = null;
+  for (const entry of schedule) {
+    if (compareYmd(entry.effectiveFrom, onDate) <= 0) {
+      if (
+        !matched ||
+        compareYmd(entry.effectiveFrom, matched.effectiveFrom) >= 0
+      ) {
+        matched = entry;
+      }
+    }
+  }
+  if (matched) return matched.annualRateBps;
+  if (
+    fallbackBps != null &&
+    Number.isInteger(fallbackBps) &&
+    fallbackBps > 0
+  ) {
+    return fallbackBps;
+  }
+  return null;
+}
+
+export function normalizeRateSchedule(
+  schedule: RateScheduleEntry[] | null | undefined,
+  fallbackBps: number | null | undefined,
+): RateScheduleEntry[] {
+  const cleaned = (schedule ?? [])
+    .filter(
+      (row) =>
+        /^\d{4}-\d{2}-\d{2}$/.test(row.effectiveFrom) &&
+        Number.isInteger(row.annualRateBps) &&
+        row.annualRateBps > 0,
+    )
+    .sort((a, b) => compareYmd(a.effectiveFrom, b.effectiveFrom));
+  if (cleaned.length > 0) return cleaned;
+  if (
+    fallbackBps != null &&
+    Number.isInteger(fallbackBps) &&
+    fallbackBps > 0
+  ) {
+    return [{ effectiveFrom: "1970-01-01", annualRateBps: fallbackBps }];
+  }
+  return [];
 }
 
 export function classifyVariance(
@@ -145,6 +207,41 @@ export function varianceStatusLabel(status: VarianceStatus): string {
     default:
       return "Uncompared";
   }
+}
+
+/** Compare paid / our expected / bank demand for manager discussion. */
+export function bankDemandTalkingPoint(params: {
+  paidPaise: number | null;
+  expectedPaise: number;
+  bankDemandPaise: number | null;
+  currencyPrefix?: "₹" | "Rs.";
+}): string | null {
+  const { paidPaise, expectedPaise, bankDemandPaise } = params;
+  const prefix = params.currencyPrefix ?? "Rs.";
+  const fmt = (paise: number) =>
+    `${prefix}${(paise / 100).toLocaleString("en-IN", {
+      maximumFractionDigits: 2,
+    })}`;
+  if (bankDemandPaise == null || bankDemandPaise <= 0) return null;
+  const vsExpected = bankDemandPaise - expectedPaise;
+  const parts = [
+    `Bank demand advice ${fmt(bankDemandPaise)} vs our auto-computed ${fmt(expectedPaise)}`,
+  ];
+  if (vsExpected === 0) {
+    parts.push("— demand matches our computation");
+  } else if (vsExpected > 0) {
+    parts.push(`— bank is higher by ${fmt(vsExpected)}`);
+  } else {
+    parts.push(`— bank is lower by ${fmt(Math.abs(vsExpected))}`);
+  }
+  if (paidPaise != null) {
+    const vsPaid = paidPaise - bankDemandPaise;
+    if (vsPaid === 0) parts.push("; remittance matches bank demand");
+    else if (vsPaid > 0)
+      parts.push(`; paid ${fmt(vsPaid)} above bank demand`);
+    else parts.push(`; paid ${fmt(Math.abs(vsPaid))} below bank demand`);
+  }
+  return parts.join("");
 }
 
 /**
@@ -242,21 +339,22 @@ export function principalOutstandingOnDay(
 /**
  * Accrue interest day-by-day on credited principal (365-day year).
  * Interest for calendar day D uses principal outstanding at end of D
- * (credits dated D count that day).
+ * (credits dated D count that day). Segments split on principal or rate changes.
  */
 export function accrueInterestPaise(params: {
   credits: DisbursementCredit[];
   annualRateBps: number;
   fromDate: string;
   toDate: string;
+  rateSchedule?: RateScheduleEntry[] | null;
 }): PeriodInterestResult {
   const { credits, annualRateBps, fromDate, toDate } = params;
   assertYmd(fromDate);
   assertYmd(toDate);
+  const schedule = normalizeRateSchedule(params.rateSchedule, annualRateBps);
 
   if (
-    !Number.isInteger(annualRateBps) ||
-    annualRateBps <= 0 ||
+    schedule.length === 0 ||
     compareYmd(fromDate, toDate) > 0
   ) {
     return {
@@ -272,6 +370,7 @@ export function accrueInterestPaise(params: {
     toDate: string;
     days: number;
     principalPaise: number;
+    annualRateBps: number;
     interestExact: number;
   };
   const open: OpenSeg[] = [];
@@ -280,11 +379,16 @@ export function accrueInterestPaise(params: {
 
   while (compareYmd(cursor, toDate) <= 0) {
     const principal = principalOutstandingOnDay(credits, cursor);
-    if (principal > 0) {
-      const daily = (principal * annualRateBps) / (10_000 * 365);
+    const dayRate = rateBpsOnDay(schedule, cursor, annualRateBps);
+    if (principal > 0 && dayRate != null && dayRate > 0) {
+      const daily = (principal * dayRate) / (10_000 * 365);
       interestExact += daily;
       const last = open[open.length - 1];
-      if (last && last.principalPaise === principal) {
+      if (
+        last &&
+        last.principalPaise === principal &&
+        last.annualRateBps === dayRate
+      ) {
         last.toDate = cursor;
         last.days += 1;
         last.interestExact += daily;
@@ -294,6 +398,7 @@ export function accrueInterestPaise(params: {
           toDate: cursor,
           days: 1,
           principalPaise: principal,
+          annualRateBps: dayRate,
           interestExact: daily,
         });
       }
@@ -316,6 +421,7 @@ export function accrueInterestPaise(params: {
       toDate: seg.toDate,
       days: seg.days,
       principalPaise: seg.principalPaise,
+      annualRateBps: seg.annualRateBps,
       interestPaise: rounded,
     });
   }
@@ -394,6 +500,7 @@ export function billingWindow(params: {
 export function computeInstallmentExpectation(params: {
   credits: DisbursementCredit[];
   annualRateBps: number | null | undefined;
+  rateSchedule?: RateScheduleEntry[] | null;
   tenureMonths: number | null | undefined;
   dueDate: string;
   dueDay: number;
@@ -401,8 +508,16 @@ export function computeInstallmentExpectation(params: {
   moratoriumStartDate?: string | null;
   moratoriumEndDate?: string | null;
 }): InstallmentExpectation | null {
-  const rate = params.annualRateBps;
-  if (rate == null || !Number.isInteger(rate) || rate <= 0) return null;
+  const schedule = normalizeRateSchedule(
+    params.rateSchedule,
+    params.annualRateBps,
+  );
+  const rateOnDue = rateBpsOnDay(
+    schedule,
+    params.dueDate,
+    params.annualRateBps,
+  );
+  if (rateOnDue == null || rateOnDue <= 0) return null;
 
   const window = billingWindow({
     dueDate: params.dueDate,
@@ -413,7 +528,8 @@ export function computeInstallmentExpectation(params: {
 
   const accrued = accrueInterestPaise({
     credits: params.credits,
-    annualRateBps: rate,
+    annualRateBps: rateOnDue,
+    rateSchedule: schedule,
     fromDate: window.periodStart,
     toDate: window.periodEnd,
   });
@@ -445,7 +561,7 @@ export function computeInstallmentExpectation(params: {
 
   const emiPaise = suggestEmiPaise({
     principalPaise: outstanding,
-    annualRateBps: rate,
+    annualRateBps: rateOnDue,
     tenureMonths: params.tenureMonths,
   });
 

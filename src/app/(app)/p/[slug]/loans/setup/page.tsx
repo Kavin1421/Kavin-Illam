@@ -17,7 +17,7 @@ export default async function LoanSetupPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const { role, facility } = await getLoanOverview(slug);
+  const { role, facility, rateHistory } = await getLoanOverview(slug);
   const isEdit = Boolean(facility);
   const canWrite = roleHasPermission(
     role,
@@ -35,6 +35,7 @@ export default async function LoanSetupPage({
       <LoanFacilityForm
         slug={slug}
         mode={isEdit ? "edit" : "create"}
+        rateHistory={rateHistory}
         initial={
           facility
             ? {

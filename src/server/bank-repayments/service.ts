@@ -16,6 +16,7 @@ import {
   type BankRepaymentAccrualContext,
   type DisbursementCredit,
   type InstallmentExpectation,
+  type RateScheduleEntry,
 } from "@/server/bank-repayments/emi";
 
 export type { BankRepaymentAccrualContext } from "@/server/bank-repayments/emi";
@@ -228,11 +229,45 @@ function checkboxOn(value?: string): boolean {
   return value === "on" || value === "true" || value === "1";
 }
 
+async function loadRateSchedule(
+  facilityId: string,
+  fallbackBps: number | null | undefined,
+): Promise<RateScheduleEntry[]> {
+  try {
+    const rows = await (
+      prisma as unknown as {
+        loanInterestRateHistory: {
+          findMany: (args: object) => Promise<
+            Array<{ annualRateBps: number; effectiveFrom: Date }>
+          >;
+        };
+      }
+    ).loanInterestRateHistory.findMany({
+      where: { facilityId },
+      orderBy: { effectiveFrom: "asc" },
+    });
+    return rows.map((row) => ({
+      effectiveFrom: formatDateInput(row.effectiveFrom),
+      annualRateBps: row.annualRateBps,
+    }));
+  } catch {
+    if (
+      fallbackBps != null &&
+      Number.isInteger(fallbackBps) &&
+      fallbackBps > 0
+    ) {
+      return [{ effectiveFrom: "1970-01-01", annualRateBps: fallbackBps }];
+    }
+    return [];
+  }
+}
+
 function expectationForFacilityPeriod(params: {
   facility: LoanFacility;
   credits: DisbursementCredit[];
   periodYear: number;
   periodMonth: number;
+  rateSchedule?: RateScheduleEntry[];
 }): InstallmentExpectation | null {
   const dueDay = params.facility.emiDueDay ?? 12;
   const dueDate = dueDateForPeriod(
@@ -243,6 +278,7 @@ function expectationForFacilityPeriod(params: {
   const computed = computeInstallmentExpectation({
     credits: params.credits,
     annualRateBps: params.facility.interestRateBps,
+    rateSchedule: params.rateSchedule,
     tenureMonths: params.facility.tenureMonths,
     dueDate,
     dueDay,
@@ -270,6 +306,7 @@ export function expectationForPeriodFromAccrual(
   const computed = computeInstallmentExpectation({
     credits: accrual.credits,
     annualRateBps: accrual.annualRateBps,
+    rateSchedule: accrual.rateSchedule,
     tenureMonths: accrual.tenureMonths,
     dueDate,
     dueDay: accrual.dueDay,
@@ -308,10 +345,15 @@ export async function getBankRepaymentAccrualContext(slug: string): Promise<{
 
   const balances = await loadWalletBalances(facility);
   const credits = await loadDisbursementCredits(facility.id);
+  const rateSchedule = await loadRateSchedule(
+    facility.id,
+    facility.interestRateBps,
+  );
   const period = currentPeriod();
   const accrual: BankRepaymentAccrualContext = {
     credits,
     annualRateBps: facility.interestRateBps,
+    rateSchedule,
     tenureMonths: facility.tenureMonths,
     dueDay: facility.emiDueDay ?? 12,
     moratoriumEnabled: Boolean(facility.moratoriumEnabled),
@@ -376,6 +418,10 @@ export async function getBankRepaymentOverview(slug: string) {
 
   const balances = await loadWalletBalances(facility);
   const credits = await loadDisbursementCredits(facility.id);
+  const rateSchedule = await loadRateSchedule(
+    facility.id,
+    facility.interestRateBps,
+  );
   const repayments = await bankDb.bankRepayment.findMany({
     where: {
       projectId: ctx.project.id,
@@ -418,6 +464,7 @@ export async function getBankRepaymentOverview(slug: string) {
     credits,
     periodYear: period.year,
     periodMonth: period.month,
+    rateSchedule,
   });
   const suggestedEmiPaise = nextInstallment?.expectedPaise ?? null;
 
@@ -659,6 +706,7 @@ export async function createBankRepayment(slug: string, input: unknown) {
   let amount: number;
   let principalPortion: number | null;
   let interestPortion: number | null;
+  let bankDemandPaise: number | null;
   try {
     amount = parsePositivePaise(parsed.data.amountRupees);
     principalPortion = parseOptionalNonNegativePaise(
@@ -667,6 +715,7 @@ export async function createBankRepayment(slug: string, input: unknown) {
     interestPortion = parseOptionalNonNegativePaise(
       parsed.data.interestPortionRupees,
     );
+    bankDemandPaise = parseOptionalPositivePaise(parsed.data.bankDemandRupees);
   } catch (error) {
     throw new AppError(
       "VALIDATION",
@@ -705,11 +754,16 @@ export async function createBankRepayment(slug: string, input: unknown) {
   const paymentMethod = paymentMethodOrNull(parsed.data.paymentMethod);
   const periodText = periodLabel(parsed.data.periodYear, parsed.data.periodMonth);
   const credits = await loadDisbursementCredits(facility.id);
+  const rateSchedule = await loadRateSchedule(
+    facility.id,
+    facility.interestRateBps,
+  );
   const expectation = expectationForFacilityPeriod({
     facility,
     credits,
     periodYear: parsed.data.periodYear,
     periodMonth: parsed.data.periodMonth,
+    rateSchedule,
   });
   const variance = classifyVariance(
     amount,
@@ -800,6 +854,7 @@ export async function createBankRepayment(slug: string, input: unknown) {
       expectedAmount: variance.expectedAmount,
       variancePaise: variance.variancePaise,
       varianceStatus: variance.varianceStatus,
+      bankDemandPaise,
       proofDocumentId: proofDocumentIds[0] ?? null,
       proofDocumentIds,
       linkedLoanTransactionId,
@@ -866,6 +921,7 @@ export async function updateBankRepayment(
   let amount: number;
   let principalPortion: number | null;
   let interestPortion: number | null;
+  let bankDemandPaise: number | null;
   try {
     amount = parsePositivePaise(parsed.data.amountRupees);
     principalPortion = parseOptionalNonNegativePaise(
@@ -874,6 +930,7 @@ export async function updateBankRepayment(
     interestPortion = parseOptionalNonNegativePaise(
       parsed.data.interestPortionRupees,
     );
+    bankDemandPaise = parseOptionalPositivePaise(parsed.data.bankDemandRupees);
   } catch (error) {
     throw new AppError(
       "VALIDATION",
@@ -916,11 +973,16 @@ export async function updateBankRepayment(
 
   const paymentMethod = paymentMethodOrNull(parsed.data.paymentMethod);
   const credits = await loadDisbursementCredits(facility.id);
+  const rateSchedule = await loadRateSchedule(
+    facility.id,
+    facility.interestRateBps,
+  );
   const expectation = expectationForFacilityPeriod({
     facility,
     credits,
     periodYear: existing.periodYear,
     periodMonth: existing.periodMonth,
+    rateSchedule,
   });
   const variance = classifyVariance(
     amount,
@@ -993,6 +1055,7 @@ export async function updateBankRepayment(
       expectedAmount: variance.expectedAmount,
       variancePaise: variance.variancePaise,
       varianceStatus: variance.varianceStatus,
+      bankDemandPaise,
       proofDocumentId: proofDocumentIds[0] ?? null,
       proofDocumentIds,
       visibility: parsed.data.visibility,

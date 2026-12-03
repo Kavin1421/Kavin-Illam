@@ -25,6 +25,8 @@ export const createLoanFacilitySchema = z.object({
   bankBranch: z.string().trim().max(120).optional().or(z.literal("")),
   sanctionedRupees: z.string().trim().min(1, "Enter the sanctioned amount."),
   interestRatePercent: z.string().trim().max(20).optional().or(z.literal("")),
+  /** When rate changes on update, optional effective-from (YYYY-MM-DD). */
+  rateEffectiveFrom: z.string().trim().max(12).optional().or(z.literal("")),
   tenureMonths: z.string().trim().max(10).optional().or(z.literal("")),
   notes: z.string().trim().max(2000).optional().or(z.literal("")),
 });

@@ -50,6 +50,7 @@ export const createBankRepaymentSchema = z
       .max(40)
       .optional()
       .or(z.literal("")),
+    bankDemandRupees: z.string().trim().max(40).optional().or(z.literal("")),
     visibility: visibilitySchema.default("PROJECT_SHARED"),
   })
   .merge(paymentProofUploadSchema)

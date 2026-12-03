@@ -199,6 +199,7 @@ model User {
   loanTransactionsDeleted LoanTransaction[] @relation("LoanTransactionDeleter")
   bankRepaymentsCreated BankRepayment[] @relation("BankRepaymentCreator")
   bankRepaymentsDeleted BankRepayment[] @relation("BankRepaymentDeleter")
+  loanRateHistoryCreated LoanInterestRateHistory[] @relation("LoanRateHistoryCreator")
 }
 
 model Account {
@@ -938,8 +939,28 @@ model LoanFacility {
   createdBy       User             @relation("LoanFacilityCreator", fields: [createdById], references: [id], onDelete: Cascade)
   transactions    LoanTransaction[]
   bankRepayments  BankRepayment[]
+  rateHistory     LoanInterestRateHistory[]
 
   @@index([projectId, status])
+}
+
+/// Contract rate changes over time. Accrual uses the rate effective on each calendar day.
+model LoanInterestRateHistory {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  facilityId     String   @db.ObjectId
+  /// Annual interest rate in basis points (745 = 7.45%).
+  annualRateBps  Int
+  /// Inclusive start date (YYYY-MM-DD Asia/Kolkata calendar day stored as Date UTC noon).
+  effectiveFrom  DateTime
+  note           String?
+  createdById    String   @db.ObjectId
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  facility  LoanFacility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  createdBy User         @relation("LoanRateHistoryCreator", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, effectiveFrom])
 }
 
 /// Principal movements on the Home Loan wallet. Never posts into FinancialTransaction.
@@ -1018,6 +1039,8 @@ model BankRepayment {
   /// amount − expectedAmount (0 when expected is unset).
   variancePaise            Int                   @default(0)
   varianceStatus           BankRepaymentVarianceStatus @default(UNSET)
+  /// Bank demand / advice amount for this period (paise), if different from our calc.
+  bankDemandPaise          Int?
   proofDocumentId          String?             @db.ObjectId
   proofDocumentIds         String[]            @db.ObjectId @default([])
   /// Set when source = LOAN_WALLET.

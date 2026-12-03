@@ -40,6 +40,7 @@ function expectationFromAccrual(
   const computed = computeInstallmentExpectation({
     credits: accrual.credits,
     annualRateBps: accrual.annualRateBps,
+    rateSchedule: accrual.rateSchedule,
     tenureMonths: accrual.tenureMonths,
     dueDate,
     dueDay: accrual.dueDay,
@@ -317,6 +318,7 @@ export function BankRepaymentForm({
     notes?: string | null;
     principalPortionRupees?: string;
     interestPortionRupees?: string;
+    bankDemandRupees?: string;
   };
 }) {
   const action = repaymentId
@@ -644,6 +646,23 @@ export function BankRepaymentForm({
             inputMode="decimal"
             className={paperInput}
           />
+        </div>
+        <div className="space-y-2 sm:col-span-2">
+          <Label htmlFor="bankDemandRupees" className={paperLabel}>
+            Bank demand advice (₹, optional)
+          </Label>
+          <Input
+            id="bankDemandRupees"
+            name="bankDemandRupees"
+            defaultValue={initial?.bankDemandRupees ?? ""}
+            inputMode="decimal"
+            placeholder="Amount on bank demand / EMI advice"
+            className={paperInput}
+          />
+          <p className="text-xs text-slate-500">
+            If the bank’s advice differs from our auto-computed installment,
+            enter it here for the statement reconciliation.
+          </p>
         </div>
         <div className="space-y-2 sm:col-span-2">
           <Label htmlFor="description" className={paperLabel}>

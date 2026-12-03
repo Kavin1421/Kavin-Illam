@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { ShareBankStatementControls } from "@/components/bank-repayments/share-bank-statement";
+import { VarianceBadge } from "@/components/bank-repayments/variance-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { formatInrFromPaise } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -12,7 +14,6 @@ import {
   type InstallmentExpectation,
   type VarianceStatus,
 } from "@/server/bank-repayments/emi";
-import { VarianceBadge } from "@/components/bank-repayments/variance-badge";
 
 function formalDate(ymd: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return ymd;
@@ -60,6 +61,7 @@ export function InterestDerivationPanel({
   surface?: "paper" | "dark";
 }) {
   const [includeDerivation, setIncludeDerivation] = useState(true);
+  const [includeProofs, setIncludeProofs] = useState(Boolean(repaymentId));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const rateBps = annualRateBps ?? 0;
@@ -71,9 +73,10 @@ export function InterestDerivationPanel({
     setError(null);
     try {
       const derivation = includeDerivation ? "1" : "0";
+      const proofs = includeProofs ? "1" : "0";
       const url = repaymentId
-        ? `/api/p/${slug}/bank-repayments/${repaymentId}/pdf?derivation=${derivation}`
-        : `/api/p/${slug}/bank-repayments/period/pdf?year=${periodYear}&month=${periodMonth}&derivation=${derivation}`;
+        ? `/api/p/${slug}/bank-repayments/${repaymentId}/pdf?derivation=${derivation}&proofs=${proofs}`
+        : `/api/p/${slug}/bank-repayments/period/pdf?year=${periodYear}&month=${periodMonth}&derivation=${derivation}&proofs=${proofs}`;
       const res = await fetch(url);
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as {
@@ -121,7 +124,7 @@ export function InterestDerivationPanel({
           resolvedVariancePaise,
           "₹",
         )
-      : null;
+      : `Auto-computed installment due ${formalDate(expectation.dueDate)} is ${formatInrFromPaise(expectation.expectedPaise)}. Not yet recorded as paid.`;
 
   return (
     <section
@@ -172,11 +175,11 @@ export function InterestDerivationPanel({
       </div>
 
       <div className="space-y-7 px-6 py-7 sm:px-9">
-        {talkingPoint ? (
+        {paidPaise != null && resolvedVariance ? (
           <div className="border-l-[3px] border-[#0c3b36] bg-[#f8fafc] px-4 py-3.5">
             <p className="text-[10px] font-semibold tracking-[0.18em] text-[#0c3b36] uppercase">
               Payment vs auto-computed ·{" "}
-              {varianceStatusLabel(resolvedVariance!)}
+              {varianceStatusLabel(resolvedVariance)}
             </p>
             <p className="mt-1.5 text-sm leading-relaxed text-[#0a0f1a]">
               {talkingPoint}
@@ -195,7 +198,7 @@ export function InterestDerivationPanel({
                   Paid
                 </p>
                 <p className="font-semibold text-[#0a0f1a]">
-                  {formatInrFromPaise(paidPaise!)}
+                  {formatInrFromPaise(paidPaise)}
                 </p>
               </div>
               <div>
@@ -203,7 +206,9 @@ export function InterestDerivationPanel({
                   Difference
                 </p>
                 <p className="font-semibold text-[#0a0f1a]">
-                  {resolvedVariancePaise != null && resolvedVariancePaise !== 0
+                  {resolvedVariancePaise != null &&
+                  Number.isInteger(resolvedVariancePaise) &&
+                  resolvedVariancePaise !== 0
                     ? `${resolvedVariancePaise > 0 ? "+" : "−"}${formatInrFromPaise(Math.abs(resolvedVariancePaise))}`
                     : formatInrFromPaise(0)}
                 </p>
@@ -212,9 +217,9 @@ export function InterestDerivationPanel({
           </div>
         ) : (
           <p className="max-w-2xl text-sm leading-relaxed text-[#6b7280]">
-            Daily interest on credited principal at the contracted annual rate,
-            divided by 365. Principal steps on each disbursement date. Prepared
-            for reconciliation with the lending institution.
+            {talkingPoint} Daily interest on credited principal at the
+            contracted annual rate, divided by 365. Principal steps on each
+            disbursement date.
           </p>
         )}
 
@@ -264,7 +269,7 @@ export function InterestDerivationPanel({
                     <td className="px-2 py-3.5 font-mono text-[11px] text-[#6b7280]">
                       {segmentInterestFormula(
                         seg.principalPaise,
-                        rateBps,
+                        seg.annualRateBps ?? rateBps,
                         seg.days,
                         seg.interestPaise,
                       )}
@@ -284,31 +289,61 @@ export function InterestDerivationPanel({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#e5e7eb] pt-5">
-          <label className="flex items-center gap-2.5 text-sm text-[#6b7280]">
-            <input
-              type="checkbox"
-              checked={includeDerivation}
-              onChange={(event) => setIncludeDerivation(event.target.checked)}
-              className="h-4 w-4 rounded-sm border-[#c5ccd6]"
+        <div className="space-y-4 border-t border-[#e5e7eb] pt-5">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <label className="flex items-center gap-2.5 text-sm text-[#6b7280]">
+              <input
+                type="checkbox"
+                checked={includeDerivation}
+                onChange={(event) =>
+                  setIncludeDerivation(event.target.checked)
+                }
+                className="h-4 w-4 rounded-sm border-[#c5ccd6]"
+              />
+              Attach interest derivation
+            </label>
+            <label className="flex items-center gap-2.5 text-sm text-[#6b7280]">
+              <input
+                type="checkbox"
+                checked={includeProofs}
+                onChange={(event) => setIncludeProofs(event.target.checked)}
+                className="h-4 w-4 rounded-sm border-[#c5ccd6]"
+              />
+              Attach payment proofs
+            </label>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <ShareBankStatementControls
+              slug={slug}
+              periodYear={periodYear}
+              periodMonth={periodMonth}
+              repaymentId={repaymentId}
+              talkingPoint={talkingPoint}
+              expectedLabel={formatInrFromPaise(expectation.expectedPaise)}
+              paidLabel={
+                paidPaise != null
+                  ? formatInrFromPaise(paidPaise)
+                  : "Not paid"
+              }
+              includeDerivation={includeDerivation}
+              includeProofs={includeProofs}
             />
-            Attach interest derivation to PDF
-          </label>
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => void downloadPdf()}
-            className={cn(
-              buttonVariants(),
-              "h-11 rounded-sm bg-[#0a0f1a] px-5 text-white hover:bg-[#1a2333]",
-            )}
-          >
-            {pending
-              ? "Preparing…"
-              : repaymentId
-                ? "Download payment statement"
-                : "Download interest statement"}
-          </button>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => void downloadPdf()}
+              className={cn(
+                buttonVariants(),
+                "h-11 rounded-sm bg-[#0a0f1a] px-5 text-white hover:bg-[#1a2333]",
+              )}
+            >
+              {pending
+                ? "Preparing…"
+                : repaymentId
+                  ? "Download payment statement"
+                  : "Download interest statement"}
+            </button>
+          </div>
         </div>
         {error ? <p className="text-sm text-red-700">{error}</p> : null}
       </div>

@@ -4,6 +4,7 @@ import { formatDate } from "@/lib/dates";
 import { AppError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import {
+  bankDemandTalkingPoint,
   classifyVariance,
   varianceStatusLabel,
   varianceTalkingPoint,
@@ -17,15 +18,18 @@ import {
   getBankRepaymentOverview,
 } from "@/server/bank-repayments/service";
 import type { BankRepaymentListItem } from "@/server/bank-repayments/types";
+import { issueDocumentUrl } from "@/server/documents/service";
 import { CANARA_HOME_LOAN } from "@/server/loans/canara-home-loan";
 
 import { BankEmiDocument } from "./bank-emi-document";
 import {
   bankEmiPdfFileName,
+  buildPrincipalSteps,
   ratePercentLabel,
   segmentFormula,
   type BankEmiPdfData,
   type BankEmiPdfLedgerRow,
+  type BankEmiPdfProofAnnex,
 } from "./bank-emi-types";
 
 export type GeneratedBankEmiPdf = {
@@ -132,6 +136,7 @@ function buildPaymentLedger(params: {
       referenceNumber: row.referenceNumber,
       expectedPaise,
       paidPaise: row.amount,
+      bankDemandPaise: row.bankDemandPaise ?? null,
       variancePaise,
       varianceStatus,
       talkingPoint: varianceTalkingPoint(
@@ -147,17 +152,62 @@ function buildPaymentLedger(params: {
     };
   });
 
-  const current =
-    ledger.find((row) => row.isCurrentPeriod) ??
-    null;
+  return {
+    ledger,
+    totals,
+    current: ledger.find((row) => row.isCurrentPeriod) ?? null,
+  };
+}
 
-  return { ledger, totals, current };
+async function loadProofAnnexes(params: {
+  slug: string;
+  proofDocumentIds: string[];
+}): Promise<BankEmiPdfProofAnnex[]> {
+  const annexes: BankEmiPdfProofAnnex[] = [];
+  for (const documentId of params.proofDocumentIds) {
+    try {
+      const issued = await issueDocumentUrl(params.slug, documentId, {
+        download: true,
+      });
+      const lower = issued.fileName.toLowerCase();
+      const imageFormat: "png" | "jpg" | null = lower.endsWith(".png")
+        ? "png"
+        : lower.endsWith(".jpg") || lower.endsWith(".jpeg")
+          ? "jpg"
+          : null;
+      let imageBytes: Buffer | null = null;
+      if (imageFormat) {
+        const res = await fetch(issued.url, { redirect: "follow" });
+        if (res.ok) {
+          imageBytes = Buffer.from(await res.arrayBuffer());
+        }
+      }
+      annexes.push({
+        title: issued.fileName,
+        documentNumber: documentId.slice(-8).toUpperCase(),
+        mimeType: imageFormat
+          ? imageFormat === "png"
+            ? "image/png"
+            : "image/jpeg"
+          : null,
+        imageBytes,
+        imageFormat: imageBytes ? imageFormat : null,
+      });
+    } catch (error) {
+      logger.warn("Bank EMI proof annex skipped", {
+        documentId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+  return annexes;
 }
 
 export async function generatePaidBankEmiPdf(
   slug: string,
   repaymentId: string,
   includeDerivation: boolean,
+  includeProofs = true,
 ): Promise<GeneratedBankEmiPdf> {
   const { project, facility, repayment } = await getBankRepayment(
     slug,
@@ -198,17 +248,29 @@ export async function generatePaidBankEmiPdf(
       ? repayment.variancePaise
       : classified.variancePaise);
 
+  const bankDemandPaise = repayment.bankDemandPaise ?? null;
   const defaults = withFacilityDefaults(facility);
   const rateBps = facility.interestRateBps ?? 0;
   const segments = (expectation?.segments ?? []).map((seg) => ({
     ...seg,
     formula: segmentFormula(
       seg.principalPaise,
-      rateBps,
+      seg.annualRateBps ?? rateBps,
       seg.days,
       seg.interestPaise,
     ),
   }));
+
+  const proofIds =
+    repayment.proofDocumentIds?.length > 0
+      ? repayment.proofDocumentIds
+      : repayment.proofDocumentId
+        ? [repayment.proofDocumentId]
+        : [];
+  const proofAnnexes =
+    includeProofs && proofIds.length > 0
+      ? await loadProofAnnexes({ slug, proofDocumentIds: proofIds })
+      : [];
 
   const data: BankEmiPdfData = {
     projectName: project.name,
@@ -228,6 +290,13 @@ export async function generatePaidBankEmiPdf(
     source: repayment.source,
     paymentMethod: repayment.paymentMethod,
     referenceNumber: repayment.referenceNumber,
+    bankDemandPaise,
+    bankDemandTalkingPoint: bankDemandTalkingPoint({
+      paidPaise,
+      expectedPaise,
+      bankDemandPaise,
+      currencyPrefix: "Rs.",
+    }),
     varianceStatus,
     variancePaise,
     varianceTalkingPoint: varianceTalkingPoint(
@@ -238,9 +307,13 @@ export async function generatePaidBankEmiPdf(
       "Rs.",
     ),
     includeDerivation,
+    includeProofs,
     segments,
+    rateSchedule: accrualCtx?.accrual.rateSchedule ?? [],
+    principalSteps: buildPrincipalSteps(accrualCtx?.accrual.credits ?? []),
     paymentLedger: ledger,
     ledgerTotals: totals,
+    proofAnnexes,
     mode: "PAID",
     generatedAt: new Date(),
   };
@@ -259,8 +332,10 @@ export async function generatePaidBankEmiPdf(
     slug,
     repaymentId,
     includeDerivation,
+    includeProofs,
     varianceStatus,
     ledgerRows: ledger.length,
+    proofAnnexes: proofAnnexes.length,
     bytes: bytes.byteLength,
   });
 
@@ -276,6 +351,7 @@ export async function generateAdhocBankEmiPdf(
   periodYear: number,
   periodMonth: number,
   includeDerivation: boolean,
+  includeProofs = false,
 ): Promise<GeneratedBankEmiPdf> {
   const ctx = await getBankRepaymentAccrualContext(slug);
   if (!ctx) {
@@ -311,7 +387,7 @@ export async function generateAdhocBankEmiPdf(
     ...seg,
     formula: segmentFormula(
       seg.principalPaise,
-      rateBps,
+      seg.annualRateBps ?? rateBps,
       seg.days,
       seg.interestPaise,
     ),
@@ -321,6 +397,23 @@ export async function generateAdhocBankEmiPdf(
   const expectedPaise = expectation.expectedPaise;
   const varianceStatus = current?.varianceStatus ?? null;
   const variancePaise = current?.variancePaise ?? null;
+  const bankDemandPaise = current?.bankDemandPaise ?? null;
+
+  const currentRepayment = overview.repayments.find(
+    (row) =>
+      row.periodYear === periodYear && row.periodMonth === periodMonth,
+  );
+  const proofIds = currentRepayment
+    ? currentRepayment.proofDocumentIds?.length
+      ? currentRepayment.proofDocumentIds
+      : currentRepayment.proofDocumentId
+        ? [currentRepayment.proofDocumentId]
+        : []
+    : [];
+  const proofAnnexes =
+    includeProofs && proofIds.length > 0
+      ? await loadProofAnnexes({ slug, proofDocumentIds: proofIds })
+      : [];
 
   const data: BankEmiPdfData = {
     projectName: ctx.project.name,
@@ -340,15 +433,26 @@ export async function generateAdhocBankEmiPdf(
     source: null,
     paymentMethod: null,
     referenceNumber: current?.referenceNumber ?? null,
+    bankDemandPaise,
+    bankDemandTalkingPoint: bankDemandTalkingPoint({
+      paidPaise,
+      expectedPaise,
+      bankDemandPaise,
+      currencyPrefix: "Rs.",
+    }),
     varianceStatus,
     variancePaise,
     varianceTalkingPoint: current
       ? current.talkingPoint
       : `Auto-computed installment for ${periodLabel(periodYear, periodMonth)} is Rs.${(expectedPaise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}. Not yet recorded as paid.`,
     includeDerivation,
+    includeProofs,
     segments,
+    rateSchedule: ctx.accrual.rateSchedule ?? [],
+    principalSteps: buildPrincipalSteps(ctx.accrual.credits),
     paymentLedger: ledger,
     ledgerTotals: totals,
+    proofAnnexes,
     mode: "ADHOC",
     generatedAt: new Date(),
   };
@@ -368,6 +472,7 @@ export async function generateAdhocBankEmiPdf(
     periodYear,
     periodMonth,
     includeDerivation,
+    includeProofs,
     varianceStatus: varianceStatus ?? "NONE",
     varianceLabel: varianceStatus ? varianceStatusLabel(varianceStatus) : null,
     ledgerRows: ledger.length,

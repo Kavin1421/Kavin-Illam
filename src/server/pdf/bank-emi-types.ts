@@ -1,6 +1,8 @@
 import {
   segmentInterestFormula,
   type AccrualSegment,
+  type DisbursementCredit,
+  type RateScheduleEntry,
   type VarianceStatus,
 } from "@/server/bank-repayments/emi";
 
@@ -19,10 +21,26 @@ export type BankEmiPdfLedgerRow = {
   referenceNumber: string | null;
   expectedPaise: number | null;
   paidPaise: number;
+  bankDemandPaise: number | null;
   variancePaise: number;
   varianceStatus: VarianceStatus;
   talkingPoint: string;
   isCurrentPeriod: boolean;
+};
+
+export type BankEmiPdfPrincipalStep = {
+  date: string;
+  creditPaise: number;
+  outstandingPaise: number;
+};
+
+export type BankEmiPdfProofAnnex = {
+  title: string;
+  documentNumber: string;
+  mimeType: string | null;
+  /** PNG/JPEG bytes for Image; null for non-image proofs. */
+  imageBytes: Buffer | null;
+  imageFormat: "png" | "jpg" | null;
 };
 
 export type BankEmiPdfData = {
@@ -49,12 +67,16 @@ export type BankEmiPdfData = {
   source: string | null;
   paymentMethod: string | null;
   referenceNumber: string | null;
+  bankDemandPaise: number | null;
+  bankDemandTalkingPoint: string | null;
   varianceStatus: VarianceStatus | null;
   variancePaise: number | null;
   varianceTalkingPoint: string | null;
   includeDerivation: boolean;
+  includeProofs: boolean;
   segments: BankEmiPdfSegment[];
-  /** All recorded installments (oldest → newest) for manager discussion. */
+  rateSchedule: RateScheduleEntry[];
+  principalSteps: BankEmiPdfPrincipalStep[];
   paymentLedger: BankEmiPdfLedgerRow[];
   ledgerTotals: {
     expectedPaise: number;
@@ -64,6 +86,7 @@ export type BankEmiPdfData = {
     shortfallCount: number;
     excessCount: number;
   };
+  proofAnnexes: BankEmiPdfProofAnnex[];
   mode: "PAID" | "ADHOC";
   generatedAt: Date;
 };
@@ -99,4 +122,19 @@ export function segmentFormula(
     interestPaise,
     "Rs.",
   );
+}
+
+export function buildPrincipalSteps(
+  credits: DisbursementCredit[],
+): BankEmiPdfPrincipalStep[] {
+  const sorted = [...credits].sort((a, b) => a.date.localeCompare(b.date));
+  let outstanding = 0;
+  return sorted.map((credit) => {
+    outstanding += credit.amountPaise;
+    return {
+      date: credit.date,
+      creditPaise: credit.amountPaise,
+      outstandingPaise: outstanding,
+    };
+  });
 }

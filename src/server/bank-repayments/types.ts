@@ -25,6 +25,7 @@ export type BankRepaymentListItem = {
   expectedAmount: number | null;
   variancePaise: number;
   varianceStatus: BankRepaymentVarianceStatus;
+  bankDemandPaise: number | null;
   proofDocumentId: string | null;
   proofDocumentIds: string[];
   linkedLoanTransactionId: string | null;
