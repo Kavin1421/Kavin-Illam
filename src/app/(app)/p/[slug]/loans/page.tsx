@@ -179,6 +179,17 @@ export default async function LoansPage({
               Edit facility
             </Link>
           ) : null}
+          {canCreate && openDiversions.length > 0 ? (
+            <Link
+              href={`/p/${slug}/loans/repay`}
+              className={cn(
+                buttonVariants({ variant: "outline" }),
+                "border-amber-300/50 bg-amber-400/10 text-amber-50 hover:bg-amber-400/20",
+              )}
+            >
+              Multi-return
+            </Link>
+          ) : null}
           {canCreate ? (
             <Link href={`/p/${slug}/loans/new`} className={cn(buttonVariants())}>
               Record transaction
@@ -196,7 +207,22 @@ export default async function LoansPage({
           {openDiversions.length === 1
             ? " (1 payment)"
             : ` (${openDiversions.length} payments)`}
-          . Credit these back into the loan account when you repay them.
+          . Credit these back into the loan account when you repay them
+          {canCreate ? (
+            <>
+              {" "}
+              — or use{" "}
+              <Link
+                href={`/p/${slug}/loans/repay`}
+                className="font-semibold text-white underline-offset-2 hover:underline"
+              >
+                Multi-return
+              </Link>{" "}
+              to close several at once.
+            </>
+          ) : (
+            "."
+          )}
           {overdueCount > 0 ? (
             <span className="mt-1 block text-amber-100/90">
               {overdueCount} open for {OPEN_DIVERSION_REMINDER_DAYS}+ days
@@ -362,6 +388,11 @@ export default async function LoansPage({
                         {row.linkedFinanceTransactionId ? (
                           <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-violet-800 uppercase">
                             In Finance
+                          </span>
+                        ) : null}
+                        {row.repaymentBatchId ? (
+                          <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-sky-800 uppercase">
+                            Multi-return
                           </span>
                         ) : null}
                         <span className="font-mono text-xs text-slate-400">

@@ -78,7 +78,7 @@ export function AppShellFrame({
   }
 
   return (
-    <div className="flex min-h-svh w-full overflow-x-hidden">
+    <div className="flex h-svh min-h-svh w-full overflow-hidden">
       <AppSidebar
         projects={projects}
         user={user}
@@ -90,16 +90,15 @@ export function AppShellFrame({
         isSuperadmin={isSuperadmin}
         pendingAccessRequests={pendingAccessRequests}
       />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <AppHeader
           user={user}
           onOpenMobileNav={() => setMobileOpen(true)}
         />
         <main
           className={cn(
-            "animate-page-in flex-1 overflow-x-hidden",
+            "animate-page-in min-h-0 flex-1 overflow-x-hidden overflow-y-auto",
             "pb-[max(1.5rem,env(safe-area-inset-bottom))]",
-            "pt-[max(0px,env(safe-area-inset-top))]",
           )}
         >
           <div className="mx-auto w-full max-w-[var(--ki-content-max)] px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-8">

@@ -6,6 +6,7 @@ import { AppError, toUserMessage } from "@/lib/errors";
 import {
   createLoanFacility,
   createLoanTransaction,
+  createMultiLoanRepayment,
   sendOpenDiversionReminders,
   softDeleteLoanTransaction,
   updateLoanFacility,
@@ -58,6 +59,22 @@ export async function createLoanTransactionAction(
   try {
     const txn = await createLoanTransaction(slug, formObject(formData));
     redirect(`/p/${slug}/loans/${txn.id}`);
+  } catch (error) {
+    if (error instanceof AppError) {
+      return { error: error.message };
+    }
+    throw error;
+  }
+}
+
+export async function createMultiLoanRepaymentAction(
+  slug: string,
+  _prev: LoanActionState,
+  formData: FormData,
+): Promise<LoanActionState> {
+  try {
+    const batch = await createMultiLoanRepayment(slug, formObject(formData));
+    redirect(`/p/${slug}/loans/batches/${batch.repaymentBatchId}`);
   } catch (error) {
     if (error instanceof AppError) {
       return { error: error.message };

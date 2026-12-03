@@ -36,6 +36,7 @@ export type LoanTxnListItem = {
   notes: string | null;
   linkedDebitId: string | null;
   linkedFinanceTransactionId?: string | null;
+  repaymentBatchId?: string | null;
   proofDocumentId: string | null;
   proofDocumentIds: string[];
   visibility: "PRIVATE" | "PROJECT_SHARED" | "RESTRICTED";

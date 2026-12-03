@@ -69,6 +69,7 @@ export type LoanInvoiceProps = {
       mimeType?: string | null;
     } | null;
     linkedFinanceTransactionId?: string | null;
+    repaymentBatchId?: string | null;
   };
   canApplyToFinance?: boolean;
 };
@@ -213,6 +214,17 @@ export function LoanInvoice({
             Apply to Finance
           </Link>
         ) : null}
+        {transaction.repaymentBatchId ? (
+          <Link
+            href={`/p/${slug}/loans/batches/${transaction.repaymentBatchId}`}
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "border-[#d0ddd8] text-[#063f3a]",
+            )}
+          >
+            View multi-return batch
+          </Link>
+        ) : null}
       </div>
 
       <div className="space-y-6 bg-white px-5 py-7 sm:px-8 sm:py-9">
@@ -301,6 +313,24 @@ export function LoanInvoice({
                 the money back into the loan account.
               </p>
             )}
+          </section>
+        ) : null}
+
+        {transaction.repaymentBatchId ? (
+          <section className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-4">
+            <p className="text-[11px] tracking-[0.14em] text-sky-800 uppercase">
+              Multi-return batch
+            </p>
+            <p className="mt-1 text-sm text-sky-950">
+              This repayment is part of a batch that closed multiple diversions
+              from one return.
+            </p>
+            <Link
+              href={`/p/${slug}/loans/batches/${transaction.repaymentBatchId}`}
+              className="mt-2 inline-flex text-sm font-medium text-sky-900 underline-offset-2 hover:underline"
+            >
+              Open full allocation audit
+            </Link>
           </section>
         ) : null}
 

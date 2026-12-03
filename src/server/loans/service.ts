@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import type { PaymentMethod, Visibility } from "@prisma/client";
 
 import { formatDateInput } from "@/lib/dates";
@@ -33,7 +35,9 @@ import {
 import {
   createLoanFacilitySchema,
   createLoanTransactionSchema,
+  createMultiLoanRepaymentSchema,
   MAX_LOAN_PAYMENT_PROOFS,
+  multiRepayAllocationSchema,
   OPEN_DIVERSION_REMINDER_DAYS,
   parseInterestRateBps,
   parsePositivePaise,
@@ -841,6 +845,256 @@ export async function createLoanTransaction(slug: string, input: unknown) {
   });
 
   return txn;
+}
+
+/**
+ * One bank/UPI return that closes multiple open diversions.
+ * Creates one CREDIT_REPAYMENT per allocation under a shared repaymentBatchId.
+ */
+export async function createMultiLoanRepayment(slug: string, input: unknown) {
+  const ctx = await requireProjectPermissionBySlug(slug, "LOAN_CREATE");
+  const parsed = createMultiLoanRepaymentSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new AppError(
+      "VALIDATION",
+      parsed.error.issues[0]?.message ?? "Please check the multi-return details.",
+    );
+  }
+
+  const facility = await loadFacilityOrThrow(ctx.project.id);
+  const transactionDate = new Date(parsed.data.transactionDate);
+  if (Number.isNaN(transactionDate.getTime())) {
+    throw new AppError("VALIDATION", "Invalid transaction date.");
+  }
+
+  const rawAllocations = JSON.parse(parsed.data.allocationsJson) as unknown[];
+  const allocations = rawAllocations.map((entry) => {
+    const item = multiRepayAllocationSchema.parse(entry);
+    return {
+      linkedDebitId: item.linkedDebitId,
+      amount: parsePositivePaise(item.amountRupees),
+      amountRupees: item.amountRupees,
+    };
+  });
+
+  const rows = await loadActiveTxnRows(facility.id);
+  let txnRows = asTxnRows(rows);
+  const allocationAudit: Array<{
+    linkedDebitId: string;
+    debitLoanNumber: string;
+    amount: number;
+    outstandingBefore: number;
+    outstandingAfter: number;
+    closed: boolean;
+    repaymentLoanNumber: string;
+    repaymentId: string;
+  }> = [];
+
+  // Validate against live outstanding (sequential so partials on same debit can't double-spend).
+  const projectedOutstanding = new Map<string, number>();
+  for (const allocation of allocations) {
+    const debit = rows.find((row) => row.id === allocation.linkedDebitId);
+    if (!debit || debit.type !== "DEBIT_OTHER" || debit.deletedAt) {
+      throw new AppError(
+        "VALIDATION",
+        "One of the selected diversions was not found.",
+      );
+    }
+    const outstandingBefore =
+      projectedOutstanding.get(debit.id) ??
+      outstandingOnDebitPaise(debit, txnRows);
+    if (allocation.amount > outstandingBefore) {
+      throw new AppError(
+        "VALIDATION",
+        `${debit.loanNumber} only has ${formatInrFromPaise(outstandingBefore)} open.`,
+      );
+    }
+    projectedOutstanding.set(debit.id, outstandingBefore - allocation.amount);
+  }
+
+  const paymentMethod = paymentMethodOrNull(parsed.data.paymentMethod);
+  const repaymentBatchId = randomUUID();
+  const totalAmount = allocations.reduce((sum, row) => sum + row.amount, 0);
+
+  const proofDocumentIds = await resolvePaymentProofDocumentIds({
+    actor: {
+      projectId: ctx.project.id,
+      projectSlug: ctx.project.slug,
+      userId: ctx.user.id,
+      userName: ctx.user.name,
+      userEmail: ctx.user.email,
+    },
+    paymentMethod,
+    proof: parsed.data,
+    visibility: parsed.data.visibility,
+    title: `Loan multi-return proof · ${repaymentBatchId.slice(0, 8)}`,
+    description: parsed.data.description?.trim() || null,
+    maxProofs: MAX_LOAN_PAYMENT_PROOFS,
+  });
+
+  const sharedDescription =
+    parsed.data.description?.trim() ||
+    `Multi-return · ${allocations.length} diversion${allocations.length === 1 ? "" : "s"}`;
+  const sharedNotes = parsed.data.notes?.trim() || null;
+  const paidTo = parsed.data.paidTo?.trim() || null;
+  const referenceNumber = parsed.data.referenceNumber?.trim() || null;
+
+  const createdIds: string[] = [];
+
+  for (const allocation of allocations) {
+    const debit = rows.find((row) => row.id === allocation.linkedDebitId)!;
+    const outstandingBefore =
+      outstandingOnDebitPaise(debit, txnRows);
+    const loanNumber = await allocateLoanNumber({
+      projectId: ctx.project.id,
+      projectSlug: ctx.project.slug,
+    });
+
+    const txn = await loanDb.loanTransaction.create({
+      data: {
+        projectId: ctx.project.id,
+        facilityId: facility.id,
+        loanNumber,
+        type: "CREDIT_REPAYMENT",
+        amount: allocation.amount,
+        transactionDate,
+        paidTo,
+        paymentMethod,
+        referenceNumber,
+        description: `${sharedDescription} · closes ${debit.loanNumber}`,
+        notes: sharedNotes,
+        linkedDebitId: debit.id,
+        repaymentBatchId,
+        visibility: parsed.data.visibility,
+        allowedUserIds: [],
+        createdById: ctx.user.id,
+        proofDocumentId: proofDocumentIds[0] ?? null,
+        proofDocumentIds,
+      },
+    });
+
+    createdIds.push(txn.id);
+    txnRows = [
+      ...txnRows,
+      {
+        id: txn.id,
+        type: "CREDIT_REPAYMENT",
+        amount: allocation.amount,
+        linkedDebitId: debit.id,
+        deletedAt: null,
+      },
+    ];
+
+    const outstandingAfter = outstandingBefore - allocation.amount;
+    allocationAudit.push({
+      linkedDebitId: debit.id,
+      debitLoanNumber: debit.loanNumber,
+      amount: allocation.amount,
+      outstandingBefore,
+      outstandingAfter,
+      closed: outstandingAfter === 0,
+      repaymentLoanNumber: loanNumber,
+      repaymentId: txn.id,
+    });
+  }
+
+  const closedCount = allocationAudit.filter((row) => row.closed).length;
+
+  await recordAuditEvent({
+    projectId: ctx.project.id,
+    actorId: ctx.user.id,
+    action: "CREATE",
+    entityType: "LoanRepaymentBatch",
+    entityId: repaymentBatchId,
+    metadata: {
+      repaymentBatchId,
+      totalAmount,
+      allocationCount: allocations.length,
+      closedCount,
+      proofCount: proofDocumentIds.length,
+      paymentMethod,
+      referenceNumber,
+      allocations: allocationAudit.map((row) => ({
+        debit: row.debitLoanNumber,
+        repayment: row.repaymentLoanNumber,
+        amount: row.amount,
+        outstandingBefore: row.outstandingBefore,
+        outstandingAfter: row.outstandingAfter,
+        closed: row.closed,
+      })),
+    },
+    activity: {
+      message: `${actorLabel(ctx.user)} returned ${formatInrFromPaise(totalAmount)} across ${allocations.length} rotational diversion${allocations.length === 1 ? "" : "s"} (${closedCount} closed).`,
+      href: `/p/${slug}/loans/batches/${repaymentBatchId}`,
+    },
+  });
+
+  return {
+    repaymentBatchId,
+    totalAmount,
+    createdIds,
+    allocations: allocationAudit,
+  };
+}
+
+export async function getRepaymentBatch(slug: string, batchId: string) {
+  const ctx = await requireProjectPermissionBySlug(slug, "LOAN_VIEW");
+  const facility = await loadFacilityOrThrow(ctx.project.id);
+
+  const repayments = await loanDb.loanTransaction.findMany({
+    where: {
+      projectId: ctx.project.id,
+      facilityId: facility.id,
+      repaymentBatchId: batchId,
+      type: "CREDIT_REPAYMENT",
+      ...notDeleted,
+    },
+    include: loanTxnListInclude,
+    orderBy: { createdAt: "asc" },
+  });
+
+  if (repayments.length === 0) {
+    throw new AppError("NOT_FOUND", "Repayment batch was not found.");
+  }
+
+  const viewer = { userId: ctx.user.id, role: ctx.role };
+  const visible = repayments.filter((row) =>
+    canViewResource(viewer, toVisibleResource(row), ctx.project.id),
+  );
+  if (visible.length === 0) {
+    throw new AppError("NOT_FOUND", "Repayment batch was not found.");
+  }
+
+  const rows = await loadActiveTxnRows(facility.id);
+  const txnRows = asTxnRows(rows);
+  const balances = computeLoanBalances(facility.sanctionedAmount, txnRows);
+
+  const items = visible.map((row) => {
+    const debit = row.linkedDebit;
+    const outstanding = debit
+      ? outstandingOnDebitPaise(
+          { id: debit.id, type: "DEBIT_OTHER", amount: debit.amount },
+          txnRows,
+        )
+      : 0;
+    return {
+      ...row,
+      debitOutstanding: outstanding,
+      debitClosed: debit ? outstanding === 0 : false,
+    };
+  });
+
+  const totalAmount = items.reduce((sum, row) => sum + row.amount, 0);
+
+  return {
+    project: ctx.project,
+    role: ctx.role,
+    facility,
+    balances,
+    repaymentBatchId: batchId,
+    totalAmount,
+    items,
+  };
 }
 
 export async function updateLoanTransaction(

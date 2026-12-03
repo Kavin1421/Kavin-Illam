@@ -253,10 +253,22 @@ export function LoanTransactionForm({
                 Debit · other purpose (rotational)
               </option>
               <option value="CREDIT_REPAYMENT">
-                Credit · repay a diversion
+                Credit · repay one diversion
               </option>
             </select>
           )}
+          {!transactionId ? (
+            <p className="text-xs text-slate-500">
+              Closing several diversions from one bank return? Use{" "}
+              <a
+                href={`/p/${slug}/loans/repay`}
+                className="font-medium text-emerald-700 underline-offset-2 hover:underline"
+              >
+                Multi-return
+              </a>
+              .
+            </p>
+          ) : null}
         </div>
 
         <div className="space-y-2">

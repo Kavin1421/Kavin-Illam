@@ -923,6 +923,8 @@ model LoanTransaction {
   linkedDebitId     String?             @db.ObjectId
   /// Soft pointer to a construction Finance expense (audit only; ledgers stay separate).
   linkedFinanceTransactionId String?    @db.ObjectId
+  /// Shared id when one bank return closes multiple diversions (multi-repay batch).
+  repaymentBatchId  String?
   proofDocumentId   String?             @db.ObjectId
   proofDocumentIds  String[]            @db.ObjectId @default([])
   visibility        Visibility          @default(PROJECT_SHARED)
@@ -947,6 +949,7 @@ model LoanTransaction {
   @@index([facilityId, type])
   @@index([linkedDebitId])
   @@index([linkedFinanceTransactionId])
+  @@index([repaymentBatchId])
   @@index([projectId, visibility, createdById])
   @@index([proofDocumentId])
 }

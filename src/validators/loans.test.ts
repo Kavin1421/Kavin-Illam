@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   createLoanTransactionSchema,
+  createMultiLoanRepaymentSchema,
   parseInterestRateBps,
   parseTenureMonths,
 } from "./loans";
@@ -87,6 +88,29 @@ describe("loan validators", () => {
       transactionDate: "2026-10-11",
       paymentMethod: "UPI",
       paymentProofsJson: JSON.stringify(items),
+      visibility: "PROJECT_SHARED",
+    });
+    expect(parsed.success).toBe(true);
+  });
+
+  it("requires at least one allocation for multi-return", () => {
+    const parsed = createMultiLoanRepaymentSchema.safeParse({
+      transactionDate: "2026-11-18",
+      paymentMethod: "CASH",
+      allocationsJson: "[]",
+      visibility: "PROJECT_SHARED",
+    });
+    expect(parsed.success).toBe(false);
+  });
+
+  it("accepts a multi-return with two diversions", () => {
+    const parsed = createMultiLoanRepaymentSchema.safeParse({
+      transactionDate: "2026-11-18",
+      paymentMethod: "CASH",
+      allocationsJson: JSON.stringify([
+        { linkedDebitId: "debit1", amountRupees: "10000" },
+        { linkedDebitId: "debit2", amountRupees: "25000" },
+      ]),
       visibility: "PROJECT_SHARED",
     });
     expect(parsed.success).toBe(true);
