@@ -190,11 +190,10 @@ async function ensureInitialRateHistory(params: {
   if (existing) return;
   let effectiveFromYmd = params.effectiveFromYmd;
   if (!effectiveFromYmd) {
-    const facility = await loanDb.loanFacility.findUnique({
+    const facility = await loanDb.loanFacility.findFirst({
       where: { id: params.facilityId },
-      select: { createdAt: true },
     });
-    effectiveFromYmd = facility
+    effectiveFromYmd = facility?.createdAt
       ? formatDateInput(facility.createdAt)
       : formatDateInput(new Date());
   }
