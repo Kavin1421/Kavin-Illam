@@ -71,6 +71,7 @@ export default async function EditBankRepaymentPage({
         availablePaise={balances?.available ?? 0}
         expectedEmiPaise={expectedPaise}
         accrual={accrualCtx?.accrual ?? null}
+        serverExpectation={liveExpectation}
         sourceLocked
         existingProofCount={existingProofCount}
         initial={{

@@ -4,84 +4,105 @@ import {
   accrueInterestPaise,
   classifyVariance,
   computeInstallmentExpectation,
+  daysExclusiveEnd,
   daysInclusive,
   suggestEmiPaise,
   varianceTalkingPoint,
 } from "./emi";
 
+/** Matches Canara interest certificate for Dec 2026 EMI. */
 const credits = [
-  { date: "2026-11-16", amountPaise: 25_00_000_00 },
+  { date: "2026-11-12", amountPaise: 25_00_000_00 },
   { date: "2026-11-30", amountPaise: 10_00_000_00 },
 ];
 
-describe("daily interest accrual (365-day)", () => {
-  it("counts inclusive calendar days", () => {
+const canaraRateSchedule = [
+  { effectiveFrom: "2026-11-12", annualRateBps: 745 },
+  { effectiveFrom: "2026-12-05", annualRateBps: 795 },
+];
+
+describe("daily interest accrual (365-day, Canara exclusive end)", () => {
+  it("counts exclusive-end calendar days like CBS", () => {
+    expect(daysExclusiveEnd("2026-11-12", "2026-11-13")).toBe(1);
+    expect(daysExclusiveEnd("2026-11-13", "2026-11-30")).toBe(17);
+    expect(daysExclusiveEnd("2026-11-30", "2026-12-05")).toBe(5);
+    expect(daysExclusiveEnd("2026-12-05", "2026-12-12")).toBe(7);
     expect(daysInclusive("2026-11-16", "2026-11-29")).toBe(14);
-    expect(daysInclusive("2026-11-30", "2026-12-12")).toBe(13);
   });
 
-  it("accrues on 25L then 35L across Nov→Dec billing window", () => {
+  it("reproduces Canara interest certificate total Rs.18,093.15", () => {
     const result = accrueInterestPaise({
       credits,
-      annualRateBps: 745,
-      fromDate: "2026-11-16",
+      annualRateBps: 795,
+      rateSchedule: canaraRateSchedule,
+      fromDate: "2026-11-12",
       toDate: "2026-12-12",
     });
 
-    expect(result.segments).toHaveLength(2);
+    expect(result.segments).toHaveLength(3);
     expect(result.segments[0]).toMatchObject({
-      fromDate: "2026-11-16",
+      fromDate: "2026-11-12",
       toDate: "2026-11-29",
-      days: 14,
+      days: 18,
       principalPaise: 25_00_000_00,
       annualRateBps: 745,
     });
     expect(result.segments[1]).toMatchObject({
       fromDate: "2026-11-30",
-      toDate: "2026-12-12",
-      days: 13,
+      toDate: "2026-12-04",
+      days: 5,
       principalPaise: 35_00_000_00,
       annualRateBps: 745,
     });
+    expect(result.segments[2]).toMatchObject({
+      fromDate: "2026-12-05",
+      toDate: "2026-12-11",
+      days: 7,
+      principalPaise: 35_00_000_00,
+      annualRateBps: 795,
+    });
 
-    // Exact: 25L*7.45%/365*14 + 35L*7.45%/365*13
+    // Bank rows: 510.27 + 8674.66 + 3571.92 + 5336.30 = 18093.15
     const expectedExact =
-      (25_00_000_00 * 745 * 14) / (10_000 * 365) +
-      (35_00_000_00 * 745 * 13) / (10_000 * 365);
+      (25_00_000_00 * 745 * 1) / (10_000 * 365) +
+      (25_00_000_00 * 745 * 17) / (10_000 * 365) +
+      (35_00_000_00 * 745 * 5) / (10_000 * 365) +
+      (35_00_000_00 * 795 * 7) / (10_000 * 365);
     expect(result.interestPaise).toBe(Math.round(expectedExact));
-    expect(result.interestPaise).toBeGreaterThan(15_000_00);
-    expect(result.interestPaise).toBeLessThan(20_000_00);
+    expect(result.interestPaise).toBe(18_09_315);
   });
 
   it("returns interest-only expectation during moratorium", () => {
     const installment = computeInstallmentExpectation({
       credits,
-      annualRateBps: 745,
+      annualRateBps: 795,
+      rateSchedule: canaraRateSchedule,
       tenureMonths: 360,
       dueDate: "2026-12-12",
       dueDay: 12,
       moratoriumEnabled: true,
-      moratoriumStartDate: "2026-11-16",
+      moratoriumStartDate: "2026-11-12",
       moratoriumEndDate: "2027-12-11",
     });
 
     expect(installment).not.toBeNull();
     expect(installment!.inMoratorium).toBe(true);
-    expect(installment!.periodStart).toBe("2026-11-16");
+    expect(installment!.periodStart).toBe("2026-11-12");
     expect(installment!.periodEnd).toBe("2026-12-12");
-    expect(installment!.expectedPaise).toBe(installment!.interestPaise);
+    expect(installment!.expectedPaise).toBe(18_09_315);
     expect(installment!.emiPaise).toBeNull();
   });
 
   it("cuts moratorium early so due date uses post-moratorium EMI", () => {
     const installment = computeInstallmentExpectation({
       credits,
-      annualRateBps: 745,
+      annualRateBps: 795,
+      rateSchedule: canaraRateSchedule,
       tenureMonths: 360,
       dueDate: "2026-12-12",
       dueDay: 12,
       moratoriumEnabled: true,
-      moratoriumStartDate: "2026-11-16",
+      moratoriumStartDate: "2026-11-12",
       // Ended before Dec due → EMI path
       moratoriumEndDate: "2026-12-01",
     });
@@ -118,18 +139,18 @@ describe("classifyVariance", () => {
 describe("rate schedule boundaries", () => {
   it("splits segments when rate changes mid-window", () => {
     const result = accrueInterestPaise({
-      credits: [{ date: "2026-11-16", amountPaise: 25_00_000_00 }],
+      credits: [{ date: "2026-11-12", amountPaise: 25_00_000_00 }],
       annualRateBps: 745,
       rateSchedule: [
-        { effectiveFrom: "2026-11-16", annualRateBps: 745 },
-        { effectiveFrom: "2026-11-30", annualRateBps: 750 },
+        { effectiveFrom: "2026-11-12", annualRateBps: 745 },
+        { effectiveFrom: "2026-12-05", annualRateBps: 795 },
       ],
-      fromDate: "2026-11-16",
+      fromDate: "2026-11-12",
       toDate: "2026-12-12",
     });
     expect(result.segments.length).toBeGreaterThanOrEqual(2);
     expect(result.segments[0]?.annualRateBps).toBe(745);
-    expect(result.segments.some((s) => s.annualRateBps === 750)).toBe(true);
+    expect(result.segments.some((s) => s.annualRateBps === 795)).toBe(true);
   });
 });
 
@@ -137,7 +158,7 @@ describe("suggestEmiPaise", () => {
   it("still computes reducing-balance EMI after moratorium", () => {
     const emi = suggestEmiPaise({
       principalPaise: 35_00_000_00,
-      annualRateBps: 745,
+      annualRateBps: 795,
       tenureMonths: 360,
     });
     expect(emi).not.toBeNull();

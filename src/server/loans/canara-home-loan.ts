@@ -5,8 +5,10 @@
 export const CANARA_HOME_LOAN = {
   lenderName: "Canara Bank",
   customerId: "119309919",
-  /** CBS loan / operative account number. */
-  accountNumber: "1604101012685",
+  /** CBS loan account number (interest certificate). */
+  accountNumber: "160004724517",
+  /** Operative / linked account (branch). */
+  operativeAccountNumber: "1604101012685",
   branch: "GOVINDAPURAM 1604",
   ifsc: "CNRB0001604",
   accountHolderName: "KAVINKUMAR K",

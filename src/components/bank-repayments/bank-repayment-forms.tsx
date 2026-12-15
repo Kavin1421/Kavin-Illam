@@ -293,6 +293,7 @@ export function BankRepaymentForm({
   availablePaise,
   expectedEmiPaise,
   accrual,
+  serverExpectation = null,
   repaymentId,
   sourceLocked,
   existingProofCount = 0,
@@ -303,6 +304,8 @@ export function BankRepaymentForm({
   availablePaise: number;
   expectedEmiPaise?: number | null;
   accrual?: BankRepaymentAccrualContext | null;
+  /** Server-computed expectation for the initial period (Canara-accurate). */
+  serverExpectation?: InstallmentExpectation | null;
   repaymentId?: string;
   sourceLocked?: boolean;
   existingProofCount?: number;
@@ -343,9 +346,25 @@ export function BankRepaymentForm({
   );
 
   const periodExpectation = useMemo(() => {
+    const initialYear = initial?.periodYear;
+    const initialMonth = initial?.periodMonth;
+    if (
+      serverExpectation &&
+      initialYear === periodYear &&
+      initialMonth === periodMonth
+    ) {
+      return serverExpectation;
+    }
     if (!accrual) return null;
     return expectationFromAccrual(accrual, periodYear, periodMonth);
-  }, [accrual, periodYear, periodMonth]);
+  }, [
+    accrual,
+    periodYear,
+    periodMonth,
+    serverExpectation,
+    initial?.periodYear,
+    initial?.periodMonth,
+  ]);
 
   const resolvedExpectedPaise =
     periodExpectation?.expectedPaise ?? expectedEmiPaise ?? null;
@@ -410,12 +429,13 @@ export function BankRepaymentForm({
             <ul className="mt-2 space-y-1 border-t border-sky-100 pt-2">
               {periodExpectation.segments.map((seg) => (
                 <li
-                  key={`${seg.fromDate}-${seg.principalPaise}`}
+                  key={`${seg.fromDate}-${seg.toDate}-${seg.principalPaise}-${seg.annualRateBps}`}
                   className="flex justify-between gap-3 text-xs text-sky-900"
                 >
                   <span>
-                    {formatInrFromPaise(seg.principalPaise)} · {seg.days}d (
-                    {seg.fromDate} → {seg.toDate})
+                    {formatInrFromPaise(seg.principalPaise)} · {seg.days}d ·{" "}
+                    {(seg.annualRateBps / 100).toFixed(2)}% ({seg.fromDate} →{" "}
+                    {seg.toDate})
                   </span>
                   <span className="font-semibold">
                     {formatInrFromPaise(seg.interestPaise)}

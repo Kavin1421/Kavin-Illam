@@ -57,6 +57,7 @@ export default async function NewBankRepaymentPage({
         availablePaise={ctx.balances.available}
         expectedEmiPaise={expectation?.expectedPaise ?? null}
         accrual={ctx.accrual}
+        serverExpectation={expectation}
         initial={{
           periodYear: safeYear,
           periodMonth: safeMonth,

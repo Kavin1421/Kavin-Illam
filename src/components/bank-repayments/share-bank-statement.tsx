@@ -82,7 +82,7 @@ export function ShareBankStatementControls({
     talkingPoint,
     `Expected: ${expectedLabel}`,
     `Paid: ${paidLabel}`,
-    `A/c ${CANARA_HOME_LOAN.accountNumber} · IFSC ${CANARA_HOME_LOAN.ifsc}`,
+    `Loan A/c ${CANARA_HOME_LOAN.accountNumber} · IFSC ${CANARA_HOME_LOAN.ifsc}`,
     `Holder ${CANARA_HOME_LOAN.accountHolderName}`,
   ].join("\n");
 

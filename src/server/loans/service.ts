@@ -181,15 +181,27 @@ async function ensureInitialRateHistory(params: {
   facilityId: string;
   annualRateBps: number;
   createdById: string;
+  /** Inclusive start day for the backfilled rate (defaults to facility created date). */
+  effectiveFromYmd?: string;
 }) {
   const existing = await rateHistoryDb.loanInterestRateHistory.findFirst({
     where: { facilityId: params.facilityId },
   });
   if (existing) return;
+  let effectiveFromYmd = params.effectiveFromYmd;
+  if (!effectiveFromYmd) {
+    const facility = await loanDb.loanFacility.findUnique({
+      where: { id: params.facilityId },
+      select: { createdAt: true },
+    });
+    effectiveFromYmd = facility
+      ? formatDateInput(facility.createdAt)
+      : formatDateInput(new Date());
+  }
   await appendInterestRateHistory({
     facilityId: params.facilityId,
     annualRateBps: params.annualRateBps,
-    effectiveFromYmd: formatDateInput(new Date()),
+    effectiveFromYmd,
     createdById: params.createdById,
     note: "Backfilled from facility rate",
   });

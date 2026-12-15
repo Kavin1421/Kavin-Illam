@@ -1,7 +1,8 @@
 /**
  * Canara-style home-loan interest: daily accrual on credited (disbursed)
- * principal, 365-day year. Moratorium = interest-only; after that EMI.
- * Integer paise outputs.
+ * principal, 365-day year, half-open [from, due) window (CBS product days).
+ * Moratorium = interest-only; after that EMI. Integer paise outputs.
+ * Aligned to Canara interest certificate (e.g. Dec-2026 = Rs.18,093.15).
  */
 
 import { formatDateInput } from "@/lib/dates";
@@ -317,6 +318,17 @@ export function daysInclusive(fromYmd: string, toYmd: string): number {
   return Math.floor((to - from) / 86_400_000) + 1;
 }
 
+/**
+ * Canara CBS product style: days from `fromYmd` inclusive to `toYmd` exclusive.
+ * Example: 12 Nov → 13 Nov = 1 day; 5 Dec → 12 Dec = 7 days.
+ */
+export function daysExclusiveEnd(fromYmd: string, toYmd: string): number {
+  if (compareYmd(fromYmd, toYmd) >= 0) return 0;
+  const from = ymdToUtcDate(fromYmd).getTime();
+  const to = ymdToUtcDate(toYmd).getTime();
+  return Math.floor((to - from) / 86_400_000);
+}
+
 export function kolkataYmd(value: Date | string = new Date()): string {
   return formatDateInput(value);
 }
@@ -338,13 +350,17 @@ export function principalOutstandingOnDay(
 
 /**
  * Accrue interest day-by-day on credited principal (365-day year).
- * Interest for calendar day D uses principal outstanding at end of D
- * (credits dated D count that day). Segments split on principal or rate changes.
+ * Window is half-open [fromDate, toDate) — Canara CBS style (toDate exclusive),
+ * so a due date of the 12th accrues through the 11th.
+ * Interest for calendar day D uses principal outstanding on D
+ * (credits dated D count that day). Segments split on principal or rate changes;
+ * segment `toDate` is the last inclusive day charged.
  */
 export function accrueInterestPaise(params: {
   credits: DisbursementCredit[];
   annualRateBps: number;
   fromDate: string;
+  /** Exclusive end (typically the EMI due date). */
   toDate: string;
   rateSchedule?: RateScheduleEntry[] | null;
 }): PeriodInterestResult {
@@ -355,7 +371,7 @@ export function accrueInterestPaise(params: {
 
   if (
     schedule.length === 0 ||
-    compareYmd(fromDate, toDate) > 0
+    compareYmd(fromDate, toDate) >= 0
   ) {
     return {
       periodStart: fromDate,
@@ -377,7 +393,7 @@ export function accrueInterestPaise(params: {
   let cursor = fromDate;
   let interestExact = 0;
 
-  while (compareYmd(cursor, toDate) <= 0) {
+  while (compareYmd(cursor, toDate) < 0) {
     const principal = principalOutstandingOnDay(credits, cursor);
     const dayRate = rateBpsOnDay(schedule, cursor, annualRateBps);
     if (principal > 0 && dayRate != null && dayRate > 0) {
@@ -471,9 +487,9 @@ export function isDateInMoratorium(params: {
 }
 
 /**
- * Billing window for a due date:
+ * Billing window for a due date (Canara-style):
  * - starts at first credit date for the first installment, else day after previous due
- * - ends on the due date (inclusive)
+ * - periodEnd is the due date; accrual uses [periodStart, periodEnd) so the due date itself is not charged
  */
 export function billingWindow(params: {
   dueDate: string;
@@ -490,10 +506,12 @@ export function billingWindow(params: {
 
   const prevDue = previousDueDate(dueDate, dueDay);
   const afterPrev = addCalendarDays(prevDue, 1);
+  // First installment: start on first credit (even if that calendar day
+  // coincides with the previous due-day slot). Later installments: day after prior due.
   const periodStart =
-    compareYmd(afterPrev, firstCredit) > 0 ? afterPrev : firstCredit;
+    compareYmd(prevDue, firstCredit) > 0 ? afterPrev : firstCredit;
 
-  if (compareYmd(periodStart, dueDate) > 0) return null;
+  if (compareYmd(periodStart, dueDate) >= 0) return null;
   return { periodStart, periodEnd: dueDate };
 }
 

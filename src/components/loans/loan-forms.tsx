@@ -14,6 +14,7 @@ import {
   updateLoanTransactionAction,
   type LoanActionState,
 } from "@/server/loans/actions";
+import { CANARA_HOME_LOAN } from "@/server/loans/canara-home-loan";
 import { MAX_LOAN_PAYMENT_PROOFS } from "@/validators/loans";
 
 const initialState: LoanActionState = {};
@@ -125,7 +126,9 @@ export function LoanFacilityForm({
           <Input
             id="loanAccountNumber"
             name="loanAccountNumber"
-            defaultValue={initial?.loanAccountNumber ?? "1604101012685"}
+            defaultValue={
+              initial?.loanAccountNumber ?? CANARA_HOME_LOAN.accountNumber
+            }
             className={paperInput}
           />
         </div>
