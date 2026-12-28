@@ -33,7 +33,7 @@ export default async function AdvancesPage({
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="font-heading text-2xl tracking-tight">Advances</h2>
+          <h2 className="text-page-title">Advances</h2>
           <p className="text-muted-foreground text-sm">
             Outstanding balances are computed only on the server.
           </p>

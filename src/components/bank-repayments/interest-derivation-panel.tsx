@@ -137,15 +137,15 @@ export function InterestDerivationPanel({
         "overflow-hidden bg-white",
         isPaper
           ? "rounded-sm border border-[#e5e7eb] shadow-[0_20px_50px_rgba(10,15,26,0.07)]"
-          : "rounded-sm border border-white/12 shadow-[0_20px_50px_rgba(2,44,34,0.18)]",
+          : "rounded-sm border border-border shadow-none",
       )}
     >
-      <div className="h-[3px] bg-[#0c3b36]" />
+      <div className="h-[3px] bg-[#2e3f96]" />
 
       <div className="border-b border-[#0a0f1a] px-6 py-6 sm:px-9">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="min-w-0 max-w-xl">
-            <p className="text-[10px] font-medium tracking-[0.28em] text-[#0c3b36] uppercase">
+            <p className="text-[10px] font-medium text-[#2e3f96]">
               Home loan · interest statement
             </p>
             <h3 className="mt-2.5 font-heading text-[1.65rem] leading-tight tracking-tight text-[#0a0f1a]">
@@ -161,10 +161,10 @@ export function InterestDerivationPanel({
             </p>
           </div>
           <div className="text-right">
-            <p className="text-[10px] tracking-[0.2em] text-[#6b7280] uppercase">
+            <p className="text-[10px] text-[#6b7280]">
               {paidPaise != null ? "Amount remitted" : "Amount due"}
             </p>
-            <p className="mt-1.5 text-[2rem] font-semibold tracking-tight text-[#0c3b36]">
+            <p className="mt-1.5 text-[2rem] font-semibold tracking-tight text-[#2e3f96]">
               {formatInrFromPaise(paidPaise ?? expectation.expectedPaise)}
             </p>
             {resolvedVariance ? (
@@ -181,8 +181,8 @@ export function InterestDerivationPanel({
 
       <div className="space-y-7 px-6 py-7 sm:px-9">
         {paidPaise != null && resolvedVariance ? (
-          <div className="border-l-[3px] border-[#0c3b36] bg-[#f8fafc] px-4 py-3.5">
-            <p className="text-[10px] font-semibold tracking-[0.18em] text-[#0c3b36] uppercase">
+          <div className="border-l-[3px] border-[#2e3f96] bg-[#f8fafc] px-4 py-3.5">
+            <p className="text-[10px] font-semibold text-[#2e3f96]">
               Payment vs auto-computed ·{" "}
               {varianceStatusLabel(resolvedVariance)}
             </p>
@@ -191,7 +191,7 @@ export function InterestDerivationPanel({
             </p>
             <div className="mt-3 grid grid-cols-3 gap-3 text-sm">
               <div>
-                <p className="text-[10px] tracking-wide text-[#6b7280] uppercase">
+                <p className="text-[10px] text-[#6b7280]">
                   Expected
                 </p>
                 <p className="font-semibold text-[#0a0f1a]">
@@ -199,7 +199,7 @@ export function InterestDerivationPanel({
                 </p>
               </div>
               <div>
-                <p className="text-[10px] tracking-wide text-[#6b7280] uppercase">
+                <p className="text-[10px] text-[#6b7280]">
                   Paid
                 </p>
                 <p className="font-semibold text-[#0a0f1a]">
@@ -207,7 +207,7 @@ export function InterestDerivationPanel({
                 </p>
               </div>
               <div>
-                <p className="text-[10px] tracking-wide text-[#6b7280] uppercase">
+                <p className="text-[10px] text-[#6b7280]">
                   Difference
                 </p>
                 <p className="font-semibold text-[#0a0f1a]">
@@ -241,7 +241,7 @@ export function InterestDerivationPanel({
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
               <thead>
-                <tr className="border-y border-[#0a0f1a] text-[10px] tracking-[0.14em] text-[#0a0f1a] uppercase">
+                <tr className="border-y border-[#0a0f1a] text-[10px] text-[#0a0f1a]">
                   <th className="px-2 py-3 font-semibold">Period</th>
                   <th className="px-2 py-3 text-right font-semibold">
                     Principal
@@ -284,7 +284,7 @@ export function InterestDerivationPanel({
               </tbody>
             </table>
             <div className="flex items-center justify-end gap-5 border-b-2 border-[#0a0f1a] bg-[#f8fafc] px-2 py-3.5">
-              <span className="text-[10px] tracking-[0.16em] text-[#6b7280] uppercase">
+              <span className="text-[10px] text-[#6b7280]">
                 Total interest
               </span>
               <span className="text-lg font-semibold tracking-tight text-[#0a0f1a]">

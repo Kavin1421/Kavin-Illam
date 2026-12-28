@@ -38,7 +38,7 @@ export default async function TransactionDetailPage({
       <div data-print-hide className="flex flex-wrap items-center gap-3 text-sm">
         <Link
           href={`/p/${slug}/finance`}
-          className="text-muted-foreground underline-offset-4 hover:text-white hover:underline"
+          className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
         >
           ← Back to finance
         </Link>
@@ -50,10 +50,10 @@ export default async function TransactionDetailPage({
             Edit
           </Link>
         ) : null}
-        <span className="text-white/20">/</span>
+        <span className="text-muted-foreground/60">/</span>
         <span className="text-muted-foreground">Invoice</span>
-        <span className="text-white/20">/</span>
-        <span className="font-mono text-xs text-white">
+        <span className="text-muted-foreground/60">/</span>
+        <span className="font-mono text-xs text-foreground">
           {transaction.transactionNumber}
         </span>
       </div>

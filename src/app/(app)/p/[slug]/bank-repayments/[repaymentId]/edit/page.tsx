@@ -58,7 +58,6 @@ export default async function EditBankRepaymentPage({
 
   return (
     <LoanPaperShell
-      eyebrow="Bank repayment"
       title="Edit EMI"
       description="Period and payment source stay locked. You can update amount, proofs, and notes."
       backHref={`/p/${slug}/bank-repayments/${repaymentId}`}

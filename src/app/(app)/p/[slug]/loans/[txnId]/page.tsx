@@ -37,7 +37,7 @@ export default async function LoanTransactionPage({
           href={`/p/${slug}/loans`}
           className={cn(
             buttonVariants({ variant: "outline" }),
-            "border-white/20 bg-white/5 text-white",
+            "border-border bg-muted text-foreground",
           )}
         >
           Ledger
@@ -47,7 +47,7 @@ export default async function LoanTransactionPage({
             href={`/p/${slug}/loans/${txnId}/edit`}
             className={cn(
               buttonVariants({ variant: "outline" }),
-              "ml-auto border-white/20 bg-white/5 text-white",
+              "ml-auto border-border bg-muted text-foreground",
             )}
           >
             Edit
@@ -62,7 +62,7 @@ export default async function LoanTransactionPage({
               type="submit"
               className={cn(
                 buttonVariants({ variant: "outline", size: "default" }),
-                "border-red-400/40 bg-red-500/10 text-red-100 hover:bg-red-500/20",
+                "border-red-400/40 bg-red-500/10 text-red-800 hover:bg-red-500/20",
               )}
             >
               Delete

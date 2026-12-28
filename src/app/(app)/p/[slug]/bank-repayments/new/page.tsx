@@ -46,7 +46,6 @@ export default async function NewBankRepaymentPage({
 
   return (
     <LoanPaperShell
-      eyebrow="Bank repayment"
       title="Record EMI"
       description={`Available in loan wallet ${formatInrFromPaise(ctx.balances.available)}. Own-funds payments stay off the wallet.`}
       backHref={`/p/${slug}/bank-repayments`}

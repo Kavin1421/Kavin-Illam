@@ -27,7 +27,7 @@ export default async function ReportsPage({
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <div className="space-y-1">
-        <h2 className="font-heading text-2xl tracking-tight">Reports</h2>
+        <h2 className="text-page-title">Reports</h2>
         <p className="text-muted-foreground text-sm">
           CSV exports are built on the server from your authorized dataset only.
           Private finance never enters shared totals.

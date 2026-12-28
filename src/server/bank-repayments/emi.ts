@@ -91,7 +91,7 @@ export function segmentInterestFormula(
   return `${currencyPrefix}${principalRupees} × ${rate}% × ${days}/365 = ${currencyPrefix}${interestRupees}`;
 }
 
-/** Latest schedule entry with effectiveFrom <= onDate; else fallbackBps. */
+/** Latest schedule entry with effectiveFrom <= onDate; else the initial rate. */
 export function rateBpsOnDay(
   schedule: RateScheduleEntry[],
   onDate: string,
@@ -99,7 +99,14 @@ export function rateBpsOnDay(
 ): number | null {
   assertYmd(onDate);
   let matched: RateScheduleEntry | null = null;
+  let earliest: RateScheduleEntry | null = null;
   for (const entry of schedule) {
+    if (
+      !earliest ||
+      compareYmd(entry.effectiveFrom, earliest.effectiveFrom) < 0
+    ) {
+      earliest = entry;
+    }
     if (compareYmd(entry.effectiveFrom, onDate) <= 0) {
       if (
         !matched ||
@@ -110,11 +117,9 @@ export function rateBpsOnDay(
     }
   }
   if (matched) return matched.annualRateBps;
-  if (
-    fallbackBps != null &&
-    Number.isInteger(fallbackBps) &&
-    fallbackBps > 0
-  ) {
+  // Backdated disbursements use the initial recorded rate, preserving later changes.
+  if (earliest) return earliest.annualRateBps;
+  if (fallbackBps != null && Number.isInteger(fallbackBps) && fallbackBps > 0) {
     return fallbackBps;
   }
   return null;
@@ -481,15 +486,15 @@ export function isDateInMoratorium(params: {
   const end = params.endDate?.trim();
   if (!start || !end) return false;
   return (
-    compareYmd(params.onDate, start) >= 0 &&
-    compareYmd(params.onDate, end) <= 0
+    compareYmd(params.onDate, start) >= 0 && compareYmd(params.onDate, end) <= 0
   );
 }
 
 /**
  * Billing window for a due date (Canara-style):
- * - starts at first credit date for the first installment, else day after previous due
- * - periodEnd is the due date; accrual uses [periodStart, periodEnd) so the due date itself is not charged
+ * - starts at first credit date for the first installment, else previous due date
+ * - periodEnd is the due date; accrual uses [periodStart, periodEnd) so consecutive
+ *   installments cover every day exactly once
  */
 export function billingWindow(params: {
   dueDate: string;
@@ -505,11 +510,8 @@ export function billingWindow(params: {
   if (compareYmd(dueDate, firstCredit) < 0) return null;
 
   const prevDue = previousDueDate(dueDate, dueDay);
-  const afterPrev = addCalendarDays(prevDue, 1);
-  // First installment: start on first credit (even if that calendar day
-  // coincides with the previous due-day slot). Later installments: day after prior due.
   const periodStart =
-    compareYmd(prevDue, firstCredit) > 0 ? afterPrev : firstCredit;
+    compareYmd(prevDue, firstCredit) > 0 ? prevDue : firstCredit;
 
   if (compareYmd(periodStart, dueDate) >= 0) return null;
   return { periodStart, periodEnd: dueDate };

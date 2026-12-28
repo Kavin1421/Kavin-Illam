@@ -149,10 +149,10 @@ export function PaymentProofUpload({
   const isPaper = surface === "paper";
   const shellClass = isPaper
     ? "space-y-2 rounded-xl border border-[#d8e2dc] bg-[#f8faf9] p-3"
-    : "space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-3";
+    : "space-y-2 rounded-xl border border-border bg-muted p-3";
   const itemClass = isPaper
     ? "flex items-center justify-between gap-2 rounded-lg border border-[#d8e2dc] bg-white px-2.5 py-1.5 text-xs text-[#17202a]"
-    : "flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-xs";
+    : "flex items-center justify-between gap-2 rounded-lg border border-border bg-muted px-2.5 py-1.5 text-xs";
   const hintClass = isPaper ? "text-xs text-[#667085]" : "text-muted-foreground text-xs";
   const metaClass = isPaper
     ? "text-[11px] text-[#667085]"
@@ -160,7 +160,7 @@ export function PaymentProofUpload({
   const labelClass = isPaper ? "text-[#17202a]" : undefined;
   const nameClass = isPaper
     ? "min-w-0 truncate text-[#0f6b4c]"
-    : "min-w-0 truncate text-emerald-500";
+    : "min-w-0 truncate text-emerald-700";
 
   async function onFileChange(fileList: FileList | null) {
     setError(null);

@@ -55,13 +55,13 @@ export function BankRepaymentInvoice({
   const proofs = repayment.proofDocuments ?? [];
 
   return (
-    <article className="overflow-hidden rounded-[28px] border border-[#d7e4df] bg-white shadow-[0_24px_60px_rgba(2,44,34,0.12)]">
+    <article className="overflow-hidden rounded-xl border border-[#d7e4df] bg-white shadow-none">
       <div className="space-y-6 px-5 py-7 sm:px-8 sm:py-9">
         <header className="space-y-1">
-          <p className="text-[11px] tracking-[0.16em] text-[#667085] uppercase">
+          <p className="text-[11px] text-[#667085]">
             Kavin Illam · Bank repayment
           </p>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#063f3a]">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#2e3f96]">
             EMI · {period}
           </h1>
           <p className="text-sm text-[#667085]">
@@ -70,10 +70,10 @@ export function BankRepaymentInvoice({
         </header>
 
         <section className="rounded-2xl border border-[#dce8e3] bg-[#f3faf6] px-5 py-6 text-center">
-          <p className="text-[11px] tracking-[0.16em] text-[#667085] uppercase">
+          <p className="text-[11px] text-[#667085]">
             Amount paid
           </p>
-          <p className="mt-2 text-4xl font-bold tracking-tight text-[#064e46]">
+          <p className="mt-2 text-4xl font-bold tracking-tight text-[#2e3f96]">
             {formatInrFromPaise(repayment.amount)}
           </p>
           <p className="mt-2 text-sm text-[#667085]">
@@ -136,7 +136,7 @@ export function BankRepaymentInvoice({
 
         {repayment.linkedLoanTransaction ? (
           <section className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3">
-            <p className="text-[11px] tracking-[0.14em] text-rose-800 uppercase">
+            <p className="text-[11px] text-rose-800">
               Linked loan debit
             </p>
             <Link
@@ -150,7 +150,7 @@ export function BankRepaymentInvoice({
 
         {repayment.description ? (
           <section>
-            <p className="text-[11px] tracking-[0.14em] text-[#667085] uppercase">
+            <p className="text-[11px] text-[#667085]">
               Description
             </p>
             <p className="mt-1 text-sm text-[#17202a]">{repayment.description}</p>
@@ -159,7 +159,7 @@ export function BankRepaymentInvoice({
 
         {repayment.notes ? (
           <section>
-            <p className="text-[11px] tracking-[0.14em] text-[#667085] uppercase">
+            <p className="text-[11px] text-[#667085]">
               Notes
             </p>
             <p className="mt-1 text-sm text-[#667085]">{repayment.notes}</p>
@@ -168,7 +168,7 @@ export function BankRepaymentInvoice({
 
         {proofs.length > 0 ? (
           <section className="space-y-2" data-print-hide>
-            <p className="text-[11px] tracking-[0.14em] text-[#667085] uppercase">
+            <p className="text-[11px] text-[#667085]">
               Payment screenshots
             </p>
             <ul className="space-y-1.5">
@@ -178,7 +178,7 @@ export function BankRepaymentInvoice({
                     href={`/p/${slug}/documents/${doc.id}`}
                     className={cn(
                       buttonVariants({ variant: "outline", size: "sm" }),
-                      "border-[#d0ddd8] text-[#063f3a] hover:bg-[#eef7f2]",
+                      "border-[#d0ddd8] text-[#2e3f96] hover:bg-[#eef7f2]",
                     )}
                   >
                     {proofs.length > 1
@@ -204,7 +204,7 @@ export function BankRepaymentInvoice({
 function Meta({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[11px] tracking-[0.14em] text-[#667085] uppercase">
+      <p className="text-[11px] text-[#667085]">
         {label}
       </p>
       <p className="mt-1 text-sm font-medium text-[#17202a]">{value}</p>

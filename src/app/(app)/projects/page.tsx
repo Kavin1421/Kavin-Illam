@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Home } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -65,7 +66,7 @@ export default async function ProjectsPage() {
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-2">
-          <h1 className="font-heading text-3xl tracking-tight">Projects</h1>
+          <h1 className="text-display">Projects</h1>
           <p className="text-muted-foreground text-sm">
             Each project keeps finance, documents, and members isolated.
             {isSuperadmin
@@ -130,35 +131,42 @@ export default async function ProjectsPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="surface-card divide-y divide-border overflow-hidden">
           {projects.map((project) => (
-            <Link
-              key={project.id}
-              href={`/p/${project.slug}`}
-              className="block"
-            >
-              <Card className="hover:border-foreground/20 h-full transition-colors">
-                <CardHeader>
-                  <div className="flex items-start justify-between gap-2">
-                    <CardTitle className="font-heading text-xl">
+            <li key={project.id}>
+              <Link
+                href={`/p/${project.slug}`}
+                className="grid gap-4 p-5 transition-ki-fast hover:bg-muted focus-visible:-outline-offset-2 sm:grid-cols-[1fr_auto] sm:items-center sm:p-6"
+              >
+                <div className="flex min-w-0 items-center gap-4">
+                  <span
+                    aria-hidden
+                    className="flex h-14 w-11 shrink-0 items-center justify-center rounded-t-full rounded-b-sm bg-indigo text-turmeric"
+                  >
+                    <Home className="size-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <h2 className="font-heading text-2xl break-words">
                       {project.name}
-                    </CardTitle>
-                    <Badge variant="secondary">{project.role}</Badge>
+                    </h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {humanize(project.projectType)},{" "}
+                      {humanize(project.status).toLowerCase()}
+                    </p>
                   </div>
-                  <CardDescription>
-                    {project.projectType.replaceAll("_", " ")} ·{" "}
-                    {project.status}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="text-muted-foreground text-sm">
-                  {project.estimatedBudget != null
-                    ? `Budget ${formatInrFromPaise(project.estimatedBudget)}`
-                    : "No budget set"}
-                </CardContent>
-              </Card>
-            </Link>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 sm:justify-end">
+                  <p className="font-tabular text-sm font-medium">
+                    {project.estimatedBudget != null
+                      ? `Budget ${formatInrFromPaise(project.estimatedBudget)}`
+                      : "No budget set"}
+                  </p>
+                  <Badge variant="secondary">{humanize(project.role)}</Badge>
+                </div>
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
       {!canCreate ? (
@@ -172,4 +180,9 @@ export default async function ProjectsPage() {
       ) : null}
     </div>
   );
+}
+
+function humanize(value: string) {
+  const text = value.replaceAll("_", " ").toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

@@ -28,7 +28,6 @@ export default async function NewLoanTransactionPage({
 
   return (
     <LoanPaperShell
-      eyebrow="Home loan"
       title="Record transaction"
       description={`Available ${formatInrFromPaise(balances.available)} · Open rotational ${formatInrFromPaise(balances.openRotational)}`}
       backHref={`/p/${slug}/loans`}

@@ -27,7 +27,6 @@ export default async function LoanSetupPage({
 
   return (
     <LoanPaperShell
-      eyebrow="Home loan"
       title={isEdit ? "Edit facility" : "Create facility"}
       description="Enter the sanctioned principal, rate, and tenure. This wallet stays separate from construction Finance."
       backHref={`/p/${slug}/loans`}

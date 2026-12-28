@@ -140,7 +140,7 @@ async function loadOrderedProofDocuments(
   );
   if (proofIds.length === 0) return [];
 
-  const docs = await prisma.document.findMany({
+  const docs: BankProofDocument[] = await prisma.document.findMany({
     where: { id: { in: proofIds }, projectId },
     select: {
       id: true,
@@ -150,12 +150,14 @@ async function loadOrderedProofDocuments(
       mimeType: true,
     },
   });
-  const byId = new Map(docs.map((doc) => [doc.id, doc]));
+  const byId = new Map<string, BankProofDocument>(
+    docs.map((doc: BankProofDocument) => [doc.id, doc]),
+  );
   return proofIds
     .map((id) => byId.get(id))
-    .filter((doc): doc is (typeof docs)[number] => Boolean(doc))
+    .filter((doc): doc is BankProofDocument => Boolean(doc))
     .map(
-      (doc): BankProofDocument => ({
+      (doc: BankProofDocument): BankProofDocument => ({
         id: doc.id,
         title: doc.title,
         documentNumber: doc.documentNumber,

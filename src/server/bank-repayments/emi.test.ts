@@ -93,6 +93,47 @@ describe("daily interest accrual (365-day, Canara exclusive end)", () => {
     expect(installment!.emiPaise).toBeNull();
   });
 
+  it("starts future installments on the previous due date", () => {
+    const installment = computeInstallmentExpectation({
+      credits,
+      annualRateBps: 795,
+      rateSchedule: canaraRateSchedule,
+      tenureMonths: 360,
+      dueDate: "2027-01-12",
+      dueDay: 12,
+      moratoriumEnabled: true,
+      moratoriumStartDate: "2026-11-12",
+      moratoriumEndDate: "2027-12-11",
+    });
+
+    expect(installment).not.toBeNull();
+    expect(installment!.periodStart).toBe("2026-12-12");
+    expect(installment!.segments).toHaveLength(1);
+    expect(installment!.segments[0]).toMatchObject({
+      fromDate: "2026-12-12",
+      toDate: "2027-01-11",
+      days: 31,
+      annualRateBps: 795,
+    });
+    expect(installment!.interestPaise).toBe(
+      Math.round((35_00_000_00 * 795 * 31) / (10_000 * 365)),
+    );
+  });
+
+  it("uses the initial rate for disbursements before the recorded rate history", () => {
+    const result = accrueInterestPaise({
+      credits,
+      annualRateBps: 795,
+      rateSchedule: [
+        { effectiveFrom: "2026-11-16", annualRateBps: 745 },
+        { effectiveFrom: "2026-12-05", annualRateBps: 795 },
+      ],
+      fromDate: "2026-11-12",
+      toDate: "2026-12-12",
+    });
+    expect(result.interestPaise).toBe(18_09_315);
+  });
+
   it("cuts moratorium early so due date uses post-moratorium EMI", () => {
     const installment = computeInstallmentExpectation({
       credits,

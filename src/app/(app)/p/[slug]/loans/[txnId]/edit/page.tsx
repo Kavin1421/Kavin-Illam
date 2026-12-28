@@ -28,7 +28,6 @@ export default async function EditLoanTransactionPage({
 
   return (
     <LoanPaperShell
-      eyebrow="Home loan"
       title={`Edit ${transaction.loanNumber}`}
       description="Update amount, date, notes, or add payment screenshots. Type stays locked."
       backHref={`/p/${slug}/loans/${txnId}`}

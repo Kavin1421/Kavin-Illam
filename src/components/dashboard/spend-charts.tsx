@@ -32,24 +32,24 @@ export function SpendDonut({
   }
 
   if (stops.length === 0) {
-    stops.push("rgba(255,255,255,0.08) 0% 100%");
+    stops.push("#e2e6ed 0% 100%");
   } else if (cursor < 100) {
-    stops.push(`rgba(255,255,255,0.06) ${cursor}% 100%`);
+    stops.push(`#e2e6ed ${cursor}% 100%`);
   }
 
   return (
     <div className={cn("@container w-full", className)}>
       <div className="flex flex-col items-center gap-5 @min-[24rem]:flex-row @min-[24rem]:items-center">
       <div
-        className="relative size-32 shrink-0 rounded-full shadow-[0_0_40px_rgba(0,208,132,0.12)] @min-[24rem]:size-40"
+        className="relative size-32 shrink-0 rounded-full @min-[24rem]:size-40"
         style={{
           background: `conic-gradient(from -90deg, ${stops.join(", ")})`,
         }}
         role="img"
         aria-label="Spend by category"
       >
-        <div className="absolute inset-[18%] flex flex-col items-center justify-center rounded-full border border-white/10 bg-[color-mix(in_srgb,var(--ki-surface)_92%,black)] text-center">
-          <p className="px-1 text-center text-xs leading-tight font-semibold text-white @min-[24rem]:text-sm">
+        <div className="absolute inset-[18%] flex flex-col items-center justify-center rounded-full border border-border bg-card text-center">
+          <p className="px-1 text-center text-xs leading-tight font-semibold text-foreground @min-[24rem]:text-sm">
             {formatInrFromPaise(totalPaise)}
           </p>
           <p className="text-meta mt-1 text-[10px] text-muted-white">
@@ -76,7 +76,7 @@ export function SpendDonut({
                       kiChartPalette[index % kiChartPalette.length],
                   }}
                 />
-                <span className="truncate text-white/90">
+                <span className="truncate text-foreground">
                   {slice.categoryName}
                 </span>
               </span>
@@ -107,18 +107,17 @@ export function SpendBars({ slices }: { slices: SpendSlice[] }) {
       {slices.map((row, index) => (
         <div key={row.categoryId ?? row.categoryName} className="space-y-1.5">
           <div className="flex items-baseline justify-between gap-2 text-sm">
-            <span className="font-medium text-white/90">{row.categoryName}</span>
+            <span className="font-medium text-foreground">{row.categoryName}</span>
             <span className="font-tabular text-muted-white">
               {formatInrFromPaise(row.amount)}
             </span>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.08]">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
             <div
               className="h-full rounded-full transition-[width] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
               style={{
                 width: `${Math.max(row.shareBps / 100, 4)}%`,
                 backgroundColor: kiChartPalette[index % kiChartPalette.length],
-                boxShadow: `0 0 12px ${kiChartPalette[index % kiChartPalette.length]}33`,
               }}
             />
           </div>

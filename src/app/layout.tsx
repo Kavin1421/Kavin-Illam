@@ -1,22 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Comic_Neue, JetBrains_Mono } from "next/font/google";
+import { Anek_Latin, JetBrains_Mono } from "next/font/google";
 
 import { PwaRegister } from "@/components/pwa-register";
 import { Toaster } from "@/components/ui/sonner";
 
 import "./globals.css";
 
-const comicNeue = Comic_Neue({
+const anek = Anek_Latin({
   variable: "--font-sans",
-  subsets: ["latin"],
-  weight: ["300", "400", "700"],
-  display: "swap",
-});
-
-const comicNeueHeading = Comic_Neue({
-  variable: "--font-heading",
-  subsets: ["latin"],
-  weight: ["400", "700"],
+  subsets: ["latin", "latin-ext"],
+  axes: ["wdth"],
   display: "swap",
 });
 
@@ -37,7 +30,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
     title: "Kavin Illam",
   },
   formatDetection: {
@@ -62,10 +55,10 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#063F3A" },
-    { media: "(prefers-color-scheme: dark)", color: "#063F3A" },
+    { media: "(prefers-color-scheme: light)", color: "#2E3F96" },
+    { media: "(prefers-color-scheme: dark)", color: "#2E3F96" },
   ],
-  colorScheme: "dark",
+  colorScheme: "light",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -80,9 +73,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${comicNeue.variable} ${comicNeueHeading.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${anek.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="bg-background text-foreground min-h-full font-sans text-[15px] leading-relaxed tracking-[-0.01em]">
+      <body className="bg-background text-foreground min-h-full font-sans text-[15px] leading-relaxed">
         {children}
         <Toaster />
         <PwaRegister />

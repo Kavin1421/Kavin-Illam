@@ -159,7 +159,7 @@ export function LoanInvoice({
   }
 
   return (
-    <article className="overflow-hidden rounded-[28px] border border-[#d7e4df] bg-[#f7faf8] shadow-[0_24px_60px_rgba(2,44,34,0.12)]">
+    <article className="overflow-hidden rounded-xl border border-[#d7e4df] bg-[#f7faf8] shadow-none">
       <div
         className="flex flex-wrap items-center justify-end gap-2 border-b border-[#e2e8e5] bg-white/80 px-4 py-3 sm:px-6"
         data-print-hide
@@ -200,7 +200,7 @@ export function LoanInvoice({
             href={`/p/${slug}/finance/${transaction.linkedFinanceTransactionId}`}
             className={cn(
               buttonVariants({ variant: "outline", size: "sm" }),
-              "border-[#d0ddd8] text-[#063f3a]",
+              "border-[#d0ddd8] text-[#2e3f96]",
             )}
           >
             View in Finance
@@ -221,7 +221,7 @@ export function LoanInvoice({
             href={`/p/${slug}/loans/batches/${transaction.repaymentBatchId}`}
             className={cn(
               buttonVariants({ variant: "outline", size: "sm" }),
-              "border-[#d0ddd8] text-[#063f3a]",
+              "border-[#d0ddd8] text-[#2e3f96]",
             )}
           >
             View multi-return batch
@@ -232,10 +232,10 @@ export function LoanInvoice({
       <div className="space-y-6 bg-white px-5 py-7 sm:px-8 sm:py-9">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-[11px] tracking-[0.16em] text-[#667085] uppercase">
+            <p className="text-[11px] text-[#667085]">
               Kavin Illam · Home loan
             </p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#063f3a]">
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#2e3f96]">
               {typeTitle(transaction.type)}
             </h1>
             <p className="mt-1 font-mono text-sm text-[#475569]">
@@ -252,7 +252,7 @@ export function LoanInvoice({
             {transaction.rotationalStatus ? (
               <span
                 className={cn(
-                  "mt-2 inline-flex rounded-full border px-2.5 py-1 text-[10px] font-semibold tracking-wide uppercase",
+                  "mt-2 inline-flex rounded-full border px-2.5 py-1 text-[10px] font-semibold",
                   statusTone(transaction.rotationalStatus),
                 )}
               >
@@ -263,10 +263,10 @@ export function LoanInvoice({
         </header>
 
         <section className="rounded-2xl border border-[#dce8e3] bg-[#f3faf6] px-5 py-6 text-center">
-          <p className="text-[11px] tracking-[0.16em] text-[#667085] uppercase">
+          <p className="text-[11px] text-[#667085]">
             Amount
           </p>
-          <p className="mt-2 text-4xl font-bold tracking-tight text-[#064e46]">
+          <p className="mt-2 text-4xl font-bold tracking-tight text-[#2e3f96]">
             {amountLabel}
           </p>
           <p className="mt-2 text-sm text-[#667085]">
@@ -297,7 +297,7 @@ export function LoanInvoice({
                   <li key={row.id}>
                     <Link
                       href={`/p/${slug}/loans/${row.id}`}
-                      className="flex items-center justify-between gap-3 text-sm text-[#063f3a] hover:underline"
+                      className="flex items-center justify-between gap-3 text-sm text-[#2e3f96] hover:underline"
                     >
                       <span>
                         {row.loanNumber} · {formatDate(row.transactionDate)}
@@ -320,7 +320,7 @@ export function LoanInvoice({
 
         {transaction.repaymentBatchId ? (
           <section className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-4">
-            <p className="text-[11px] tracking-[0.14em] text-sky-800 uppercase">
+            <p className="text-[11px] text-sky-800">
               Multi-return batch
             </p>
             <p className="mt-1 text-sm text-sky-950">
@@ -338,7 +338,7 @@ export function LoanInvoice({
 
         {transaction.type === "CREDIT_REPAYMENT" && transaction.linkedDebit ? (
           <section className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-4">
-            <p className="text-[11px] tracking-[0.14em] text-emerald-800 uppercase">
+            <p className="text-[11px] text-emerald-800">
               Linked diversion
             </p>
             <Link
@@ -365,7 +365,7 @@ export function LoanInvoice({
 
         <section className="grid gap-6 sm:grid-cols-2">
           <div className="space-y-3">
-            <p className="text-[11px] tracking-[0.14em] text-[#667085] uppercase">
+            <p className="text-[11px] text-[#667085]">
               Details
             </p>
             <MetaRow label="Receipt ID" value={transaction.loanNumber} />
@@ -382,7 +382,7 @@ export function LoanInvoice({
             />
           </div>
           <div className="space-y-3">
-            <p className="text-[11px] tracking-[0.14em] text-[#667085] uppercase">
+            <p className="text-[11px] text-[#667085]">
               Record
             </p>
             <MetaRow
@@ -410,7 +410,7 @@ export function LoanInvoice({
 
         {transaction.description ? (
           <section className="rounded-xl border border-[#e2e8e5] bg-[#f8faf9] px-4 py-3">
-            <p className="text-[11px] tracking-[0.14em] text-[#667085] uppercase">
+            <p className="text-[11px] text-[#667085]">
               Description
             </p>
             <p className="mt-1 text-sm text-[#17202a]">
@@ -421,7 +421,7 @@ export function LoanInvoice({
 
         {transaction.notes ? (
           <section>
-            <p className="text-[11px] tracking-[0.14em] text-[#667085] uppercase">
+            <p className="text-[11px] text-[#667085]">
               Notes
             </p>
             <p className="mt-1 text-sm text-[#667085]">{transaction.notes}</p>
@@ -430,7 +430,7 @@ export function LoanInvoice({
 
         {proofDocuments.length > 0 ? (
           <section className="space-y-2" data-print-hide>
-            <p className="text-[11px] tracking-[0.14em] text-[#667085] uppercase">
+            <p className="text-[11px] text-[#667085]">
               Payment screenshots
             </p>
             <ul className="space-y-1.5">
@@ -440,7 +440,7 @@ export function LoanInvoice({
                     href={`/p/${slug}/documents/${doc.id}`}
                     className={cn(
                       buttonVariants({ variant: "outline", size: "sm" }),
-                      "border-[#d0ddd8] text-[#063f3a] hover:bg-[#eef7f2]",
+                      "border-[#d0ddd8] text-[#2e3f96] hover:bg-[#eef7f2]",
                     )}
                   >
                     {proofDocuments.length > 1
@@ -469,7 +469,7 @@ export function LoanInvoice({
           onClick={() => setEmailOpen(false)}
         >
           <div
-            className="w-full max-w-lg space-y-4 rounded-2xl border border-white/10 bg-[#04352d] p-5 text-white shadow-2xl sm:p-6"
+            className="w-full max-w-lg space-y-4 rounded-2xl border border-border bg-card p-5 text-foreground shadow-2xl sm:p-6"
             onClick={(event) => event.stopPropagation()}
           >
             <h2 className="text-xl font-semibold">Email loan receipt</h2>
@@ -523,11 +523,11 @@ export function LoanInvoice({
                   required
                   rows={4}
                   defaultValue={`Please find the Home Loan receipt ${transaction.loanNumber} attached.`}
-                  className="w-full rounded-md border border-white/20 bg-white px-3 py-2 text-sm text-slate-900"
+                  className="w-full rounded-md border border-border bg-white px-3 py-2 text-sm text-slate-900"
                 />
               </div>
               {emailError ? (
-                <p className="text-sm text-red-300">{emailError}</p>
+                <p className="text-sm text-red-800">{emailError}</p>
               ) : null}
               <div className="flex justify-end gap-2">
                 <Button

@@ -73,11 +73,8 @@ export default async function LoansPage({
   if (!facility || !balances) {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:px-6">
-        <div className="rounded-[28px] border border-white/10 bg-white p-6 shadow-[0_20px_50px_rgba(2,44,34,0.18)] sm:p-8">
-          <p className="text-[11px] tracking-[0.18em] text-emerald-700 uppercase">
-            Home loan
-          </p>
-          <h2 className="mt-2 font-heading text-3xl tracking-tight text-[#063f3a]">
+        <div className="rounded-xl border border-border bg-white p-6 shadow-none sm:p-8">
+          <h2 className="mt-2 font-heading text-3xl tracking-tight text-[#2e3f96]">
             Set up your Home Loan wallet
           </h2>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-600">
@@ -90,7 +87,7 @@ export default async function LoansPage({
               href={`/p/${slug}/loans/setup`}
               className={cn(
                 buttonVariants(),
-                "mt-6 h-11 bg-emerald-700 px-5 text-white hover:bg-emerald-800",
+                "mt-6 h-11 bg-primary px-5 text-white hover:bg-indigo-deep",
               )}
             >
               Create Home Loan
@@ -152,22 +149,19 @@ export default async function LoansPage({
   const statementMonth = now.getMonth() + 1;
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+    <div className="w-full space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-[11px] tracking-[0.16em] text-teal-200/80 uppercase">
-            Money manager
-          </p>
-          <h2 className="font-heading text-3xl tracking-tight text-white">
+          <h2 className="text-page-title">
             Home loan
           </h2>
-          <p className="text-sm text-teal-100/70">
+          <p className="text-sm text-muted-foreground">
             {facility.lenderName || "Home Loan"} · ROI{" "}
             {interestRatePercentLabel(facility.interestRateBps)} ·{" "}
             {tenureLabel(facility.tenureMonths)}
           </p>
           {facility.bankCustomerId || facility.loanAccountNumber ? (
-            <p className="text-xs text-teal-100/55">
+            <p className="text-xs text-muted-foreground">
               {facility.bankCustomerId
                 ? `Cust ID ${facility.bankCustomerId}`
                 : null}
@@ -187,7 +181,7 @@ export default async function LoansPage({
               href={`/p/${slug}/loans/setup`}
               className={cn(
                 buttonVariants({ variant: "outline" }),
-                "border-white/20 bg-white/5 text-white hover:bg-white/10",
+                "border-border bg-muted text-foreground hover:bg-muted",
               )}
             >
               Edit facility
@@ -198,7 +192,7 @@ export default async function LoansPage({
               href={`/p/${slug}/loans/repay`}
               className={cn(
                 buttonVariants({ variant: "outline" }),
-                "border-amber-300/50 bg-amber-400/10 text-amber-50 hover:bg-amber-400/20",
+                "border-amber-300/50 bg-amber-400/10 text-amber-900 hover:bg-amber-400/20",
               )}
             >
               Multi-return
@@ -213,7 +207,7 @@ export default async function LoansPage({
       </div>
 
       {balances.openRotational > 0 ? (
-        <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-50">
+        <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-900">
           <strong className="font-semibold">
             {formatInrFromPaise(balances.openRotational)}
           </strong>{" "}
@@ -228,7 +222,7 @@ export default async function LoansPage({
               — or use{" "}
               <Link
                 href={`/p/${slug}/loans/repay`}
-                className="font-semibold text-white underline-offset-2 hover:underline"
+                className="font-semibold text-foreground underline-offset-2 hover:underline"
               >
                 Multi-return
               </Link>{" "}
@@ -238,7 +232,7 @@ export default async function LoansPage({
             "."
           )}
           {overdueCount > 0 ? (
-            <span className="mt-1 block text-amber-100/90">
+            <span className="mt-1 block text-amber-900">
               {overdueCount} open for {OPEN_DIVERSION_REMINDER_DAYS}+ days
               {openDiversions
                 .filter((row) => row.overdue)
@@ -256,53 +250,49 @@ export default async function LoansPage({
           label="Sanctioned"
           value={formatInrFromPaise(balances.sanctioned)}
           hint="Bank sanction limit"
-          tone="sky"
         />
         <MetricTile
           label="Disbursed"
           value={formatInrFromPaise(balances.disbursed)}
           hint={`${Math.round((balances.disbursed / Math.max(balances.sanctioned, 1)) * 1000) / 10}% of sanction`}
-          tone="teal"
         />
         <MetricTile
           label="Available"
           value={formatInrFromPaise(balances.available)}
           hint="Ready to spend from loan"
-          tone="emerald"
         />
         <MetricTile
           label="Open rotational"
           value={formatInrFromPaise(balances.openRotational)}
           hint={`${formatInrFromPaise(balances.diverted)} diverted · ${formatInrFromPaise(balances.repaidRotational)} repaid`}
-          tone="amber"
         />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-teal-50/90">
+        <div className="rounded-2xl border border-border bg-muted px-4 py-3 text-sm text-muted-foreground">
           Construction spent{" "}
-          <span className="font-semibold text-white">
+          <span className="font-semibold text-foreground">
             {formatInrFromPaise(balances.spentConstruction)}
           </span>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-teal-50/90">
+        <div className="rounded-2xl border border-border bg-muted px-4 py-3 text-sm text-muted-foreground">
           Bank repaid (wallet){" "}
-          <span className="font-semibold text-white">
+          <span className="font-semibold text-foreground">
             {formatInrFromPaise(balances.bankRepaidFromWallet)}
           </span>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-teal-50/90">
+        <div className="rounded-2xl border border-border bg-muted px-4 py-3 text-sm text-muted-foreground">
           Facility reference{" "}
-          <span className="font-semibold text-white">
+          <span className="font-semibold text-foreground">
             ₹{rupeeInputFromPaise(facility.sanctionedAmount)} sanctioned
           </span>
         </div>
       </div>
 
-      <section className="overflow-hidden rounded-[28px] border border-white/10 bg-white shadow-[0_20px_50px_rgba(2,44,34,0.16)]">
+      <section className="overflow-hidden rounded-xl border border-border bg-white shadow-none">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
           <div>
-            <h3 className="text-lg font-semibold text-[#063f3a]">
+            <h3 className="text-lg font-semibold text-[#2e3f96]">
               Loan ledger
             </h3>
             <p className="text-sm text-slate-500">
@@ -328,7 +318,7 @@ export default async function LoansPage({
                 className={cn(
                   "rounded-full px-3 py-1 text-xs font-medium transition",
                   filter === key
-                    ? "bg-[#063f3a] text-white"
+                    ? "bg-[#2e3f96] text-white"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200",
                 )}
               >
@@ -377,7 +367,7 @@ export default async function LoansPage({
                       <div className="flex flex-wrap items-center gap-2">
                         <span
                           className={cn(
-                            "rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase",
+                            "rounded-full px-2 py-0.5 text-[10px] font-semibold",
                             loanTypeBadgeClass(row.type),
                           )}
                         >
@@ -386,7 +376,7 @@ export default async function LoansPage({
                         {row.rotationalStatus ? (
                           <span
                             className={cn(
-                              "rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase",
+                              "rounded-full px-2 py-0.5 text-[10px] font-semibold",
                               row.rotationalStatus === "REPAID"
                                 ? "bg-emerald-100 text-emerald-800"
                                 : row.rotationalStatus === "PARTIALLY_REPAID"
@@ -399,19 +389,19 @@ export default async function LoansPage({
                         ) : null}
                         {(row.proofDocumentIds?.length ?? 0) > 0 ||
                         row.proofDocumentId ? (
-                          <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-sky-800 uppercase">
+                          <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-800">
                             {(row.proofDocumentIds?.length || 1) === 1
                               ? "1 proof"
                               : `${row.proofDocumentIds.length} proofs`}
                           </span>
                         ) : null}
                         {row.linkedFinanceTransactionId ? (
-                          <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-violet-800 uppercase">
+                          <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-800">
                             In Finance
                           </span>
                         ) : null}
                         {row.repaymentBatchId ? (
-                          <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-sky-800 uppercase">
+                          <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-800">
                             Multi-return
                           </span>
                         ) : null}
@@ -478,34 +468,18 @@ function MetricTile({
   label,
   value,
   hint,
-  tone,
 }: {
   label: string;
   value: string;
   hint: string;
-  tone: "sky" | "teal" | "emerald" | "amber";
 }) {
-  const tones = {
-    sky: "bg-[#eef7ff] text-sky-950",
-    teal: "bg-[#e8f7f2] text-teal-950",
-    emerald: "bg-[#ecfdf5] text-emerald-950",
-    amber: "bg-[#fff7e8] text-amber-950",
-  } as const;
-
   return (
-    <div
-      className={cn(
-        "rounded-[22px] border border-white/40 p-4 shadow-sm sm:p-5",
-        tones[tone],
-      )}
-    >
-      <p className="text-[11px] tracking-[0.14em] uppercase opacity-70">
-        {label}
-      </p>
-      <p className="mt-2 text-[clamp(1.15rem,2.4vw,1.65rem)] leading-none font-bold tracking-tight">
+    <div className="surface-card min-w-0 p-4 first:border-indigo first:bg-indigo first:text-white sm:p-5">
+      <p className="text-sm font-medium">{label}</p>
+      <p className="mt-2 font-heading font-tabular text-[clamp(1.25rem,2.4vw,1.875rem)] leading-tight font-semibold tracking-tight break-words">
         {value}
       </p>
-      <p className="mt-2 text-xs leading-snug opacity-70">{hint}</p>
+      <p className="mt-2 text-xs leading-snug opacity-85">{hint}</p>
     </div>
   );
 }

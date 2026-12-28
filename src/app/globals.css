@@ -6,7 +6,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /* -------------------------------------------------------------------------- */
-/* Design system — Dark Teal / Emerald (tokens in design-tokens.css)          */
+/* Design system — Plaster / Indigo (tokens in design-tokens.css)          */
 /* -------------------------------------------------------------------------- */
 
 @theme inline {
@@ -14,7 +14,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
-  --font-heading: var(--font-heading);
+  --font-heading: var(--font-sans);
 
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -48,6 +48,10 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
 
+  --color-indigo: var(--ki-indigo);
+  --color-indigo-deep: var(--ki-indigo-deep);
+  --color-turmeric: var(--ki-turmeric);
+  --color-ink: var(--ki-ink);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-success: var(--success);
@@ -103,63 +107,50 @@
 }
 
 :root {
-  /* Palette + gradients live in src/styles/design-tokens.css */
+  --radius: 0.375rem;
 
-  /* Radius base ≈ 10px → cards 16–20 via lg/xl */
-  --radius: 0.625rem;
-
-  /* shadcn semantic mapping — dark teal product default */
   --background: var(--ki-bg);
-  --foreground: var(--ki-white);
-  --card: color-mix(in srgb, var(--ki-white) 4.5%, var(--ki-surface));
-  --card-foreground: var(--ki-white);
-  --popover: color-mix(in srgb, var(--ki-white) 7%, var(--ki-surface));
-  --popover-foreground: var(--ki-white);
-  --primary: var(--ki-cta);
-  --primary-foreground: var(--ki-bg-deep);
-  --secondary: color-mix(in srgb, var(--ki-white) 8%, var(--ki-teal-deep));
-  --secondary-foreground: var(--ki-off-white);
-  --muted: color-mix(in srgb, var(--ki-white) 6%, var(--ki-surface));
+  --foreground: var(--ki-ink);
+  --card: var(--ki-surface);
+  --card-foreground: var(--ki-ink);
+  --popover: var(--ki-surface);
+  --popover-foreground: var(--ki-ink);
+  --primary: var(--ki-indigo);
+  --primary-foreground: #ffffff;
+  --secondary: #e3e7f3;
+  --secondary-foreground: var(--ki-indigo-deep);
+  --muted: #f1f3f7;
   --muted-foreground: var(--ki-muted);
-  --accent: color-mix(in srgb, var(--ki-emerald-bright) 14%, var(--ki-surface));
-  --accent-foreground: var(--ki-mint-light);
+  --accent: #e3e7f3;
+  --accent-foreground: var(--ki-indigo-deep);
   --destructive: var(--ki-danger);
   --border: var(--ki-border);
-  --input: rgba(255, 255, 255, 0.05);
-  --ring: color-mix(in srgb, var(--ki-cta) 55%, transparent);
+  --input: #b9c2d1;
+  --ring: var(--ki-indigo);
 
-  --brand: var(--ki-mint);
-  --brand-foreground: var(--ki-bg-deep);
+  --brand: var(--ki-indigo);
+  --brand-foreground: #ffffff;
   --success: var(--ki-success);
-  --success-foreground: var(--ki-bg-deep);
+  --success-foreground: #ffffff;
   --warning: var(--ki-warning);
-  --warning-foreground: #1a1205;
+  --warning-foreground: #ffffff;
   --info: var(--ki-info);
-  --info-foreground: var(--ki-bg-deep);
+  --info-foreground: #ffffff;
 
-  --chart-1: var(--ki-emerald-bright);
+  --chart-1: var(--ki-indigo);
   --chart-2: var(--ki-cyan);
-  --chart-3: var(--ki-blue);
+  --chart-3: #b78616;
   --chart-4: var(--ki-purple);
-  --chart-5: var(--ki-mint);
+  --chart-5: var(--ki-success);
 
-  --sidebar: var(--ki-sidebar-top);
-  --sidebar-foreground: color-mix(in srgb, var(--ki-white) 90%, transparent);
-  --sidebar-primary: var(--ki-cta);
-  --sidebar-primary-foreground: var(--ki-bg-deep);
-  --sidebar-accent: rgba(0, 208, 132, 0.12);
-  --sidebar-accent-foreground: var(--ki-white);
-  --sidebar-border: rgba(255, 255, 255, 0.07);
-  --sidebar-ring: color-mix(in srgb, var(--ki-mint) 50%, transparent);
-}
-
-/* Optional deeper night variant — same family, slightly darker */
-.dark {
-  --ki-bg: #042e2b;
-  --background: #042e2b;
-  --card: color-mix(in srgb, white 4.5%, #041f1d);
-  --popover: color-mix(in srgb, white 6%, #041f1d);
-  --sidebar: rgba(2, 28, 26, 0.94);
+  --sidebar: var(--ki-indigo);
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: var(--ki-turmeric);
+  --sidebar-primary-foreground: var(--ki-ink);
+  --sidebar-accent: rgba(255, 255, 255, 0.12);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgba(255, 255, 255, 0.2);
+  --sidebar-ring: var(--ki-turmeric);
 }
 
 @layer base {
@@ -170,23 +161,23 @@
   body {
     @apply bg-background text-foreground antialiased;
     background-color: var(--ki-bg);
-    background-image: var(--ki-app-wash);
-    background-attachment: fixed;
   }
 
   html {
     @apply font-sans;
-    color-scheme: dark;
+    color-scheme: light;
   }
 
   .font-heading {
     font-family:
-      var(--font-heading), var(--font-sans), "Comic Neue", ui-sans-serif,
+      var(--font-sans), ui-sans-serif,
       system-ui, sans-serif;
     font-feature-settings:
       "kern" 1,
       "liga" 1;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.025em;
+    font-weight: 650;
+    font-stretch: 112%;
   }
 
   .font-mono {
@@ -204,7 +195,7 @@
 
   .text-display {
     font-family:
-      var(--font-heading), var(--font-sans), "Comic Neue", ui-sans-serif,
+      var(--font-sans), ui-sans-serif,
       system-ui, sans-serif;
     font-size: clamp(2rem, 1.6rem + 1.2vw, 2.625rem);
     line-height: 1.15;
@@ -215,9 +206,9 @@
 
   .text-page-title {
     font-family:
-      var(--font-heading), var(--font-sans), "Comic Neue", ui-sans-serif,
+      var(--font-sans), ui-sans-serif,
       system-ui, sans-serif;
-    font-size: clamp(1.75rem, 1.5rem + 0.8vw, 2.125rem);
+    font-size: clamp(1.875rem, 1.5rem + 1vw, 2.5rem);
     line-height: 1.2;
     letter-spacing: -0.015em;
     font-weight: 700;
@@ -226,7 +217,7 @@
 
   .text-section {
     font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-    font-size: 1.125rem;
+    font-size: 1.25rem;
     line-height: 1.35;
     letter-spacing: -0.015em;
     font-weight: 600;
@@ -251,8 +242,8 @@
   .text-meta {
     font-size: 0.75rem;
     line-height: 1.4;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    letter-spacing: 0;
+    text-transform: none;
     font-weight: 500;
     color: var(--muted-foreground);
   }
@@ -262,77 +253,81 @@
     text-wrap: balance;
   }
 
-  /* Surfaces — readable, not extreme glass */
+  /* Surfaces */
   .surface-card {
-    background: color-mix(in srgb, var(--ki-surface) 88%, white 4%);
-    box-shadow: var(--ki-shadow-md);
+    background: var(--ki-surface);
     border: 1px solid var(--ki-border);
-    border-radius: 1rem;
+    border-radius: 0.75rem;
   }
 
   .surface-elevated {
-    background: color-mix(in srgb, var(--ki-surface) 82%, white 6%);
+    background: var(--ki-surface);
     box-shadow: var(--ki-shadow-lg);
     border: 1px solid var(--ki-border);
-    border-radius: 1.25rem;
+    border-radius: 0.75rem;
   }
 
   .surface-glass {
-    background: rgba(255, 255, 255, 0.045);
-    backdrop-filter: blur(10px);
+    background: var(--muted);
     border: 1px solid var(--ki-border-subtle);
   }
 
-  .gradient-premium {
-    background-image: var(--ki-gradient-teal);
-  }
-
-  .gradient-primary {
-    background-image: var(--ki-gradient-primary);
-  }
-
+  .gradient-premium,
+  .gradient-primary,
   .gradient-gold {
     background-image: var(--ki-gradient-primary);
   }
 
-  /* Deprecated — kept as no-op so old class names do not reintroduce grids */
   .texture-blueprint {
     background-image: none;
   }
 
-  .glow-emerald {
-    box-shadow: var(--ki-glow-emerald);
-  }
-
+  .glow-emerald,
   .glow-cta {
-    box-shadow: var(--ki-glow-cta);
+    box-shadow: none;
   }
 
-  .animate-page-in {
-    animation: ki-page-in var(--ki-duration-slow) var(--ki-ease-out) both;
-  }
-
+  .animate-page-in,
   .stagger-in > * {
-    animation: ki-page-in var(--ki-duration-slow) var(--ki-ease-out) both;
+    animation: none;
   }
 
-  .stagger-in > *:nth-child(1) {
-    animation-delay: 0ms;
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
-  .stagger-in > *:nth-child(2) {
-    animation-delay: 70ms;
+
+  .app-sidebar,
+  .app-sidebar * {
+    scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+    scrollbar-width: thin;
   }
-  .stagger-in > *:nth-child(3) {
-    animation-delay: 140ms;
+
+  .app-sidebar ::-webkit-scrollbar {
+    width: 6px;
   }
-  .stagger-in > *:nth-child(4) {
-    animation-delay: 210ms;
+
+  .app-sidebar ::-webkit-scrollbar-track {
+    background: transparent;
   }
-  .stagger-in > *:nth-child(5) {
-    animation-delay: 280ms;
+
+  .app-sidebar ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 999px;
   }
-  .stagger-in > *:nth-child(6) {
-    animation-delay: 350ms;
+
+  .app-sidebar :focus-visible,
+  .house-panel :focus-visible {
+    outline-color: var(--ki-turmeric);
+  }
+
+  ::selection {
+    background: var(--ki-turmeric);
+    color: var(--ki-ink);
+  }
+
+  p {
+    overflow-wrap: break-word;
   }
 }
 
@@ -429,6 +424,99 @@
   }
 }
 
+
+@layer components {
+  .house-panel {
+    background: var(--ki-indigo);
+    color: #ffffff;
+    border-radius: 1.25rem;
+    overflow: hidden;
+  }
+
+  .house-doorway {
+    position: relative;
+    overflow: hidden;
+    border-radius: 50% 50% 0.375rem 0.375rem / 28% 28% 0.375rem 0.375rem;
+  }
+
+  .house-title {
+    font-family: var(--font-sans), ui-sans-serif, sans-serif;
+    font-size: clamp(2.75rem, 1.6rem + 3.6vw, 5rem);
+    font-weight: 750;
+    font-stretch: 118%;
+    line-height: 0.98;
+    letter-spacing: -0.045em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .project-layout:has(.house-dashboard) > .project-heading {
+    display: none;
+  }
+
+  .metric-amount {
+    font-family: var(--font-sans), ui-sans-serif, sans-serif;
+    font-size: clamp(1rem, 15cqi, 1.875rem);
+    font-stretch: 100%;
+    font-variant-numeric: tabular-nums lining-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-section {
+    min-width: 0;
+    padding-block: 0.5rem;
+  }
+
+  .dashboard-ledger {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+    overflow: hidden;
+    background: var(--ki-border);
+    border: 1px solid var(--ki-border);
+    border-radius: 0.75rem;
+  }
+
+  .dashboard-ledger > * {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  @media (min-width: 520px) {
+    .dashboard-ledger {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .dashboard-ledger > :last-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .dashboard-ledger {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .dashboard-ledger > :last-child {
+      grid-column: auto;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .house-doorway > img {
+      animation: ki-doorway 700ms var(--ki-ease-out) both;
+    }
+  }
+}
+
+@keyframes ki-doorway {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
 /* Print: invoice / specs only — hide app chrome */
 @media print {
   body {
@@ -485,9 +573,13 @@
     transition: none !important;
   }
 
-  .animate-page-in,
-  .stagger-in > * {
-    animation: none !important;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 
   .group\/card:hover {

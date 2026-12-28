@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Menu, Search } from "lucide-react";
+import { Menu } from "lucide-react";
 
 import {
   extractProjectSlug,
@@ -30,10 +30,10 @@ export function AppHeader({
   ).toUpperCase();
 
   return (
-    <header className="z-30 flex h-[var(--ki-header-height)] shrink-0 items-center gap-2 border-b border-white/[0.06] bg-[rgba(6,63,58,0.72)] px-3 backdrop-blur-xl sm:gap-3 sm:px-6 lg:px-8 pt-[env(safe-area-inset-top)]">
+    <header className="z-30 flex h-[var(--ki-header-height)] shrink-0 items-center gap-2 border-b border-border bg-background px-3 sm:gap-3 sm:px-6 lg:px-10 pt-[env(safe-area-inset-top)]">
       <button
         type="button"
-        className="inline-flex size-10 items-center justify-center rounded-lg text-white/80 transition-ki-fast hover:bg-white/[0.06] hover:text-white lg:hidden"
+        className="inline-flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-ki-fast hover:bg-muted hover:text-foreground lg:hidden"
         onClick={onOpenMobileNav}
         aria-label="Open navigation"
       >
@@ -48,16 +48,16 @@ export function AppHeader({
               className="flex min-w-0 items-center gap-1.5"
             >
               {index > 0 ? (
-                <span className="shrink-0 text-white/25">/</span>
+                <span className="shrink-0 text-muted-foreground/60">/</span>
               ) : null}
               {index === crumbs.length - 1 ? (
-                <span className="truncate font-medium text-white">
+                <span className="truncate font-medium text-foreground">
                   {crumb.label}
                 </span>
               ) : (
                 <Link
                   href={crumb.href}
-                  className="truncate text-muted-white/80 transition-ki-fast hover:text-white"
+                  className="truncate text-muted-foreground transition-ki-fast hover:text-foreground"
                 >
                   {crumb.label}
                 </Link>
@@ -67,89 +67,51 @@ export function AppHeader({
         </ol>
       </nav>
 
-      <div className="hidden items-center md:flex">
-        <button
-          type="button"
-          className="flex h-10 w-[22rem] max-w-[min(100%,26.875rem)] items-center gap-2 rounded-xl border border-white/[0.09] bg-white/[0.04] px-3 text-left text-sm text-muted-white transition-ki-fast hover:border-white/20 hover:bg-white/[0.06] hover:text-white focus-visible:border-cta/50 focus-visible:ring-[3px] focus-visible:ring-[rgba(0,208,132,0.22)] focus-visible:outline-none disabled:opacity-70 lg:w-[26rem]"
-          aria-label="Search (coming soon)"
-          disabled
-          title="Command palette arrives in a later phase"
-        >
-          <Search className="size-4 shrink-0 opacity-70" />
-          <span className="flex-1 truncate">
-            Search transactions, documents, tasks…
-          </span>
-          <kbd className="hidden rounded-md border border-white/10 bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-muted-white lg:inline">
-            ⌘K
-          </kbd>
-        </button>
-      </div>
-
-      <button
-        type="button"
-        className="inline-flex size-10 items-center justify-center rounded-lg text-muted-white transition-ki-fast hover:bg-white/[0.06] hover:text-white disabled:opacity-60 md:hidden"
-        aria-label="Search (coming soon)"
-        disabled
-        title="Search arrives in a later phase"
-      >
-        <Search className="size-4" />
-      </button>
-
-      <button
-        type="button"
-        className="relative inline-flex size-9 items-center justify-center rounded-lg text-muted-white transition-ki-fast hover:bg-white/[0.06] hover:text-white disabled:opacity-60"
-        aria-label="Notifications"
-        disabled
-        title="Notification center arrives later"
-      >
-        <Bell className="size-4" />
-      </button>
-
       <details className="relative">
         <summary
           className={cn(
             buttonVariants({ variant: "ghost", size: "sm" }),
-            "cursor-pointer list-none gap-2 px-1.5 sm:px-2",
+            "h-11 cursor-pointer list-none gap-2 px-1.5 sm:px-2",
           )}
         >
-          <span className="gradient-primary text-primary-foreground flex size-8 items-center justify-center rounded-full text-xs font-semibold shadow-[0_0_16px_rgba(0,208,132,0.25)]">
+          <span className="gradient-primary text-primary-foreground flex size-8 items-center justify-center rounded-full text-xs font-semibold">
             {initials}
           </span>
           <span className="hidden min-w-0 text-left sm:block">
-            <span className="block max-w-[8rem] truncate text-sm font-medium text-white">
+            <span className="block max-w-[8rem] truncate text-sm font-medium text-foreground">
               {user.name ?? "Account"}
             </span>
-            <span className="block text-[11px] text-muted-white">
+            <span className="block max-w-[12rem] truncate text-xs text-muted-white">
               {user.email ?? "Signed in"}
             </span>
           </span>
         </summary>
-        <div className="absolute right-0 z-50 mt-2 w-52 overflow-hidden rounded-xl border border-white/10 bg-[color-mix(in_srgb,var(--ki-surface)_92%,black)] p-1 shadow-ki-lg backdrop-blur-xl">
+        <div className="absolute right-0 z-50 mt-2 w-52 overflow-hidden rounded-xl border border-border bg-popover p-1 shadow-ki-lg">
           <Link
             href="/profile"
-            className="block rounded-lg px-3 py-2 text-sm text-white/90 transition-ki-fast hover:bg-white/[0.06]"
+            className="block rounded-lg px-3 py-2 text-sm text-foreground transition-ki-fast hover:bg-muted"
           >
             Profile
           </Link>
           <Link
             href="/projects"
-            className="block rounded-lg px-3 py-2 text-sm text-white/90 transition-ki-fast hover:bg-white/[0.06]"
+            className="block rounded-lg px-3 py-2 text-sm text-foreground transition-ki-fast hover:bg-muted"
           >
             Projects
           </Link>
           {slug ? (
             <Link
               href={`/p/${slug}/settings`}
-              className="block rounded-lg px-3 py-2 text-sm text-white/90 transition-ki-fast hover:bg-white/[0.06]"
+              className="block rounded-lg px-3 py-2 text-sm text-foreground transition-ki-fast hover:bg-muted"
             >
               Project settings
             </Link>
           ) : null}
-          <div className="my-1 border-t border-white/10" />
+          <div className="my-1 border-t border-border" />
           <form action={signOutAction}>
             <button
               type="submit"
-              className="w-full rounded-lg px-3 py-2 text-left text-sm text-destructive transition-ki-fast hover:bg-white/[0.06]"
+              className="w-full rounded-lg px-3 py-2 text-left text-sm text-destructive transition-ki-fast hover:bg-muted"
             >
               Sign out
             </button>

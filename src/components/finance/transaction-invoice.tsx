@@ -219,10 +219,10 @@ export function TransactionInvoice({
         className="flex flex-wrap items-center justify-between gap-3"
       >
         <div className="space-y-1">
-          <p className="text-muted-foreground text-xs tracking-[0.16em] uppercase">
+          <p className="text-muted-foreground text-xs">
             Finance / Invoice
           </p>
-          <h1 className="font-heading text-2xl tracking-tight text-white">
+          <h1 className="font-heading text-2xl tracking-tight text-foreground">
             Payment receipt
           </h1>
         </div>
@@ -280,20 +280,20 @@ export function TransactionInvoice({
         <div className="space-y-8 p-6 sm:p-10">
           <header className="flex flex-wrap items-start justify-between gap-6">
             <div className="flex items-start gap-3">
-              <div className="flex size-11 items-center justify-center rounded-xl bg-[#063f3a] font-heading text-sm font-semibold text-[#5eead4]">
+              <div className="flex size-11 items-center justify-center rounded-xl bg-[#2e3f96] font-heading text-sm font-semibold text-turmeric">
                 KI
               </div>
               <div>
-                <p className="font-heading text-xl tracking-tight text-[#063f3a]">
+                <p className="font-heading text-xl tracking-tight text-[#2e3f96]">
                   Kavin Illam
                 </p>
-                <p className="text-xs tracking-[0.14em] text-[#667085] uppercase">
+                <p className="text-xs text-[#667085]">
                   Build · Track · Manage
                 </p>
               </div>
             </div>
             <div className="text-right">
-              <p className="text-xs tracking-[0.18em] text-[#667085] uppercase">
+              <p className="text-xs text-[#667085]">
                 Payment receipt
               </p>
               <p className="mt-1 font-mono text-sm text-[#17202a]">
@@ -301,7 +301,7 @@ export function TransactionInvoice({
               </p>
               <span
                 className={cn(
-                  "mt-2 inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-medium tracking-wide uppercase",
+                  "mt-2 inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-medium",
                   statusTone(transaction.status),
                 )}
               >
@@ -311,10 +311,10 @@ export function TransactionInvoice({
           </header>
 
           <section className="rounded-2xl border border-[#e2e8e5] bg-white px-5 py-6 text-center sm:px-8">
-            <p className="text-[11px] tracking-[0.2em] text-[#667085] uppercase">
+            <p className="text-[11px] text-[#667085]">
               Amount paid
             </p>
-            <p className="font-heading mt-2 text-4xl tracking-tight text-[#063f3a] sm:text-5xl">
+            <p className="font-heading mt-2 text-4xl tracking-tight text-[#2e3f96] sm:text-5xl">
               {amountLabel}
             </p>
             <p className="mt-2 text-sm text-[#667085]">
@@ -327,7 +327,7 @@ export function TransactionInvoice({
 
           <div className="grid gap-8 sm:grid-cols-2">
             <section className="space-y-3">
-              <p className="text-[11px] tracking-[0.16em] text-[#667085] uppercase">
+              <p className="text-[11px] text-[#667085]">
                 Bill to / paid to
               </p>
               <p className="text-lg font-medium text-[#17202a]">
@@ -354,7 +354,7 @@ export function TransactionInvoice({
             </section>
 
             <section className="space-y-3">
-              <p className="text-[11px] tracking-[0.16em] text-[#667085] uppercase">
+              <p className="text-[11px] text-[#667085]">
                 Payment details
               </p>
               <dl className="space-y-2 text-sm text-[#667085]">
@@ -388,7 +388,7 @@ export function TransactionInvoice({
             <section className="space-y-2 rounded-xl border border-[#e2e8e5] bg-[#fbfcfb] px-4 py-3">
               {transaction.description ? (
                 <>
-                  <p className="text-[11px] tracking-[0.14em] text-[#667085] uppercase">
+                  <p className="text-[11px] text-[#667085]">
                     Description
                   </p>
                   <p className="text-sm text-[#17202a]">
@@ -398,7 +398,7 @@ export function TransactionInvoice({
               ) : null}
               {transaction.notes ? (
                 <>
-                  <p className="pt-2 text-[11px] tracking-[0.14em] text-[#667085] uppercase">
+                  <p className="pt-2 text-[11px] text-[#667085]">
                     Notes
                   </p>
                   <p className="text-sm text-[#667085]">{transaction.notes}</p>
@@ -409,7 +409,7 @@ export function TransactionInvoice({
 
           <section className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e2e8e5] pt-5">
             <div>
-              <p className="text-[11px] tracking-[0.14em] text-[#667085] uppercase">
+              <p className="text-[11px] text-[#667085]">
                 Project
               </p>
               <p className="text-sm font-medium text-[#17202a]">{projectName}</p>
@@ -420,7 +420,7 @@ export function TransactionInvoice({
             </div>
             {proofDocuments.length > 0 ? (
               <div className="space-y-2" data-print-hide>
-                <p className="text-[11px] tracking-[0.14em] text-[#667085] uppercase">
+                <p className="text-[11px] text-[#667085]">
                   Payment proof
                 </p>
                 <ul className="space-y-1.5">
@@ -430,7 +430,7 @@ export function TransactionInvoice({
                         href={`/p/${slug}/documents/${doc.id}`}
                         className={cn(
                           buttonVariants({ variant: "outline", size: "sm" }),
-                          "border-[#d0ddd8] text-[#063f3a] hover:bg-[#eef7f2]",
+                          "border-[#d0ddd8] text-[#2e3f96] hover:bg-[#eef7f2]",
                         )}
                       >
                         {proofDocuments.length > 1
@@ -474,7 +474,7 @@ export function TransactionInvoice({
             onClick={(event) => event.stopPropagation()}
           >
             <div>
-              <h2 className="font-heading text-xl text-white">
+              <h2 className="font-heading text-xl text-foreground">
                 Email payment receipt
               </h2>
               <p className="text-muted-foreground mt-1 text-sm">
@@ -510,7 +510,7 @@ export function TransactionInvoice({
                   required
                   rows={5}
                   defaultValue={defaultMessage}
-                  className="border-input bg-background min-h-[7rem] w-full rounded-lg border px-3 py-2 text-sm text-white"
+                  className="border-input bg-background min-h-[7rem] w-full rounded-lg border px-3 py-2 text-sm text-foreground"
                 />
               </div>
               <p className="text-muted-foreground text-xs">

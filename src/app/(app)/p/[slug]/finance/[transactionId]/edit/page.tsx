@@ -63,7 +63,7 @@ export default async function EditTransactionPage({
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:px-6">
       <Link
         href={`/p/${slug}/finance/${transactionId}`}
-        className="text-muted-foreground text-sm underline-offset-4 hover:text-white hover:underline"
+        className="text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline"
       >
         ← Back to receipt
       </Link>

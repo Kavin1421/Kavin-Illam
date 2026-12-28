@@ -495,9 +495,9 @@ export function DocumentAccessButtons({
       ) : null}
 
       {previewOpen && previewUrl ? (
-        <div className="surface-card space-y-3 rounded-[1.125rem] border border-white/[0.09] p-3 sm:p-4">
+        <div className="surface-card space-y-3 rounded-xl border border-border p-3 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-medium text-white">In-page preview</p>
+            <p className="text-sm font-medium text-foreground">In-page preview</p>
             <div className="flex flex-wrap gap-2">
               {isImage ? (
                 <Button
@@ -527,7 +527,7 @@ export function DocumentAccessButtons({
             <iframe
               title={`Preview of ${fileName}`}
               src={previewUrl}
-              className="h-[min(70vh,36rem)] w-full rounded-xl border border-white/10 bg-black/20"
+              className="h-[min(70vh,36rem)] w-full rounded-xl border border-border bg-black/20"
             />
           ) : (
             <p className="text-muted-foreground text-sm">
@@ -551,7 +551,7 @@ export function DocumentAccessButtons({
         >
           <button
             type="button"
-            className="absolute top-4 right-4 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-sm text-white transition-ki-fast hover:bg-white/20"
+            className="absolute top-4 right-4 rounded-lg border border-white/15 bg-ink px-3 py-1.5 text-sm text-white transition-ki-fast hover:bg-indigo"
             onClick={() => setLightbox(false)}
           >
             Close

@@ -9,23 +9,23 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-[0_0_20px_rgba(0,208,132,0.12)] hover:bg-[color-mix(in_srgb,var(--primary)_88%,white)] hover:shadow-[0_0_28px_rgba(0,208,132,0.18)] hover:-translate-y-px active:scale-[0.98] active:translate-y-0",
+          "bg-primary text-primary-foreground hover:bg-indigo-deep active:scale-[0.98] active:translate-y-0",
         outline:
-          "border-white/10 bg-white/[0.04] text-foreground hover:bg-white/[0.08] hover:border-white/20 aria-expanded:bg-white/[0.08]",
+          "border-input bg-card text-foreground hover:bg-muted hover:border-primary/50 aria-expanded:bg-muted",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-white/[0.1] aria-expanded:bg-secondary",
+          "bg-secondary text-secondary-foreground hover:bg-primary/15 aria-expanded:bg-secondary",
         ghost:
-          "hover:bg-white/[0.06] hover:text-foreground aria-expanded:bg-white/[0.06]",
+          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted",
         destructive:
           "bg-destructive/15 text-destructive hover:bg-destructive/25 focus-visible:border-destructive/40 focus-visible:ring-destructive/25",
         link: "text-mint underline-offset-4 hover:underline",
       },
       size: {
         default:
-          "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+          "h-9 gap-1.5 px-3.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
         xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
         sm: "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+        lg: "h-11 gap-1.5 px-5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
         icon: "size-8",
         "icon-xs":
           "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",

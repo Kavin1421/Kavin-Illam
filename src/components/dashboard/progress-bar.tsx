@@ -23,14 +23,12 @@ export function ProgressBar({
   className,
   trackClassName,
   fillClassName,
-  glow,
 }: {
   /** 0–100 */
   value: number;
   className?: string;
   trackClassName?: string;
   fillClassName?: string;
-  glow?: boolean;
 }) {
   const safe = Math.max(0, Math.min(100, value));
   const reduced = usePrefersReducedMotion();
@@ -47,7 +45,7 @@ export function ProgressBar({
   return (
     <div
       className={cn(
-        "h-2.5 w-full overflow-hidden rounded-full bg-white/[0.08]",
+        "h-2.5 w-full overflow-hidden rounded-full bg-muted",
         trackClassName,
         className,
       )}
@@ -58,10 +56,9 @@ export function ProgressBar({
     >
       <div
         className={cn(
-          "h-full rounded-full bg-[linear-gradient(90deg,#00C875,#22D3EE)]",
+          "h-full rounded-full bg-primary",
           !reduced &&
             "transition-[width] duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)]",
-          glow && "shadow-[0_0_16px_rgba(0,208,132,0.28)]",
           fillClassName,
         )}
         style={{ width: `${shown}%` }}

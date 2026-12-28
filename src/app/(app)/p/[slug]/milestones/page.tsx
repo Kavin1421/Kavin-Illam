@@ -32,7 +32,7 @@ export default async function MilestonesPage({
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="font-heading text-2xl tracking-tight">Milestones</h2>
+          <h2 className="text-page-title">Milestones</h2>
           <p className="text-muted-foreground text-sm">
             Custom project checkpoints. Link tasks under each milestone.
           </p>

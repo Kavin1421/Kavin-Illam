@@ -37,7 +37,7 @@ export default async function BudgetPage({
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="font-heading text-2xl tracking-tight">Budget</h2>
+          <h2 className="text-page-title">Budget</h2>
           <p className="text-muted-foreground text-sm">
             Planned vs committed vs paid — remaining modes are labeled, never
             mixed. Private ledger rows are excluded from shared figures.

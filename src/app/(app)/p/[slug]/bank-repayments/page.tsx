@@ -58,11 +58,8 @@ export default async function BankRepaymentsPage({
   if (!facility || !balances) {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:px-6">
-        <div className="rounded-[28px] border border-white/10 bg-white p-6 shadow-[0_20px_50px_rgba(2,44,34,0.18)] sm:p-8">
-          <p className="text-[11px] tracking-[0.18em] text-emerald-700 uppercase">
-            Bank repayment
-          </p>
-          <h2 className="mt-2 font-heading text-3xl tracking-tight text-[#063f3a]">
+        <div className="rounded-xl border border-border bg-white p-6 shadow-none sm:p-8">
+          <h2 className="mt-2 font-heading text-3xl tracking-tight text-[#2e3f96]">
             Set up Home Loan first
           </h2>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-600">
@@ -73,7 +70,7 @@ export default async function BankRepaymentsPage({
               href={`/p/${slug}/loans/setup`}
               className={cn(
                 buttonVariants(),
-                "mt-6 h-11 bg-emerald-700 px-5 text-white hover:bg-emerald-800",
+                "mt-6 h-11 bg-primary px-5 text-white hover:bg-indigo-deep",
               )}
             >
               Create Home Loan
@@ -107,17 +104,14 @@ export default async function BankRepaymentsPage({
   const recentSchedule = schedule.slice(-12);
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+    <div className="w-full space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-[11px] tracking-[0.16em] text-teal-200/80 uppercase">
-            Money manager
-          </p>
-          <h2 className="font-heading text-3xl tracking-tight text-white">
+          <h2 className="text-page-title">
             Bank repayment
           </h2>
-          <p className="text-sm text-teal-100/70">
-            {facility.lenderName || "Home Loan"} · monthly EMI with screenshots
+          <p className="text-sm text-muted-foreground">
+            Monthly payments to {facility.lenderName || "your bank"} and their proofs
           </p>
         </div>
         <div className="flex flex-wrap items-end gap-3">
@@ -134,7 +128,7 @@ export default async function BankRepaymentsPage({
               href={`/p/${slug}/bank-repayments/${currentShortfall.repaymentId}/edit?topUp=1`}
               className={cn(
                 buttonVariants({ variant: "outline" }),
-                "border-amber-300/50 bg-amber-400/10 text-amber-50 hover:bg-amber-400/20",
+                "border-amber-300/50 bg-amber-400/10 text-amber-900 hover:bg-amber-400/20",
               )}
             >
               Pay remaining {formatInrFromPaise(currentShortfall.shortfallPaise)}
@@ -145,7 +139,7 @@ export default async function BankRepaymentsPage({
               href={`/p/${slug}/bank-repayments/new?year=${currentPeriod.year}&month=${currentPeriod.month}`}
               className={cn(
                 buttonVariants({ variant: "outline" }),
-                "border-amber-300/50 bg-amber-400/10 text-amber-50 hover:bg-amber-400/20",
+                "border-amber-300/50 bg-amber-400/10 text-amber-900 hover:bg-amber-400/20",
               )}
             >
               Mark this month
@@ -163,7 +157,7 @@ export default async function BankRepaymentsPage({
       </div>
 
       {missedCount > 0 ? (
-        <div className="rounded-2xl border border-rose-400/30 bg-rose-400/10 px-4 py-3 text-sm text-rose-50">
+        <div className="rounded-2xl border border-rose-400/30 bg-rose-400/10 px-4 py-3 text-sm text-rose-800">
           <strong className="font-semibold">{missedCount}</strong> month
           {missedCount === 1 ? "" : "s"} missed on the EMI schedule.
         </div>
@@ -172,7 +166,7 @@ export default async function BankRepaymentsPage({
       {(reconciliation.shortfallCount > 0 || reconciliation.excessCount > 0) && (
         <div className="grid gap-3 sm:grid-cols-2">
           {reconciliation.shortfallCount > 0 ? (
-            <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-50">
+            <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-900">
               <strong className="font-semibold">
                 {reconciliation.shortfallCount}
               </strong>{" "}
@@ -182,7 +176,7 @@ export default async function BankRepaymentsPage({
             </div>
           ) : null}
           {reconciliation.excessCount > 0 ? (
-            <div className="rounded-2xl border border-sky-400/30 bg-sky-400/10 px-4 py-3 text-sm text-sky-50">
+            <div className="rounded-2xl border border-sky-400/30 bg-sky-400/10 px-4 py-3 text-sm text-sky-900">
               <strong className="font-semibold">
                 {reconciliation.excessCount}
               </strong>{" "}
@@ -213,25 +207,21 @@ export default async function BankRepaymentsPage({
                 ? `Due day ${facility.emiDueDay} each month`
                 : "Set schedule below"
           }
-          tone="sky"
         />
         <Metric
           label="Loan available"
           value={formatInrFromPaise(balances.available)}
           hint="Wallet balance for loan-funded EMIs"
-          tone="emerald"
         />
         <Metric
           label="Bank EMI (wallet)"
           value={formatInrFromPaise(balances.bankRepaidFromWallet)}
           hint="Debited from Home Loan available"
-          tone="rose"
         />
         <Metric
           label="Matched months"
           value={String(reconciliation.matchCount)}
           hint={`${repayments.length} logged · ${reconciliation.shortfallCount} short · ${reconciliation.excessCount} excess`}
-          tone="teal"
         />
       </div>
 
@@ -250,9 +240,9 @@ export default async function BankRepaymentsPage({
         />
       ) : null}
 
-      <section className="overflow-hidden rounded-[28px] border border-white/10 bg-white shadow-[0_20px_50px_rgba(2,44,34,0.16)]">
+      <section className="overflow-hidden rounded-xl border border-border bg-white shadow-none">
         <div className="border-b border-slate-100 px-4 py-4 sm:px-5">
-          <h3 className="text-lg font-semibold text-[#063f3a]">EMI schedule</h3>
+          <h3 className="text-lg font-semibold text-[#2e3f96]">EMI schedule</h3>
           <p className="text-sm text-slate-500">
             Paid / due / missed months from your start date.
           </p>
@@ -275,7 +265,7 @@ export default async function BankRepaymentsPage({
                   )}
                 >
                   <p className="text-xs font-semibold">{label}</p>
-                  <p className="mt-1 text-[10px] tracking-wide uppercase">
+                  <p className="mt-1 text-[10px]">
                     {row.status}
                   </p>
                 </div>
@@ -348,10 +338,10 @@ export default async function BankRepaymentsPage({
         ) : null}
       </section>
 
-      <section className="overflow-hidden rounded-[28px] border border-white/10 bg-white shadow-[0_20px_50px_rgba(2,44,34,0.16)]">
+      <section className="overflow-hidden rounded-xl border border-border bg-white shadow-none">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
           <div>
-            <h3 className="text-lg font-semibold text-[#063f3a]">
+            <h3 className="text-lg font-semibold text-[#2e3f96]">
               Installments
             </h3>
             <p className="text-sm text-slate-500">
@@ -406,12 +396,12 @@ export default async function BankRepaymentsPage({
                   >
                     <div className="min-w-0 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-slate-700 uppercase">
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
                           {period}
                         </span>
                         <span
                           className={cn(
-                            "rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase",
+                            "rounded-full px-2 py-0.5 text-[10px] font-semibold",
                             row.source === "LOAN_WALLET"
                               ? "bg-rose-50 text-rose-800"
                               : "bg-emerald-50 text-emerald-800",
@@ -422,7 +412,7 @@ export default async function BankRepaymentsPage({
                             : "Own funds"}
                         </span>
                         {proofCount > 0 ? (
-                          <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-sky-800 uppercase">
+                          <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-800">
                             {proofCount} proof{proofCount === 1 ? "" : "s"}
                           </span>
                         ) : null}
@@ -472,7 +462,7 @@ function FilterChip({
       className={cn(
         "rounded-full px-3 py-1 text-xs font-medium transition",
         active
-          ? "bg-[#063f3a] text-white"
+          ? "bg-[#2e3f96] text-white"
           : "bg-slate-100 text-slate-600 hover:bg-slate-200",
       )}
     >
@@ -485,33 +475,18 @@ function Metric({
   label,
   value,
   hint,
-  tone,
 }: {
   label: string;
   value: string;
   hint: string;
-  tone: "sky" | "teal" | "emerald" | "rose";
 }) {
-  const tones = {
-    sky: "bg-[#eef7ff] text-sky-950",
-    teal: "bg-[#e8f7f2] text-teal-950",
-    emerald: "bg-[#ecfdf5] text-emerald-950",
-    rose: "bg-[#fff1f2] text-rose-950",
-  } as const;
   return (
-    <div
-      className={cn(
-        "rounded-[22px] border border-white/40 p-4 shadow-sm sm:p-5",
-        tones[tone],
-      )}
-    >
-      <p className="text-[11px] tracking-[0.14em] uppercase opacity-70">
-        {label}
-      </p>
-      <p className="mt-2 text-[clamp(1.15rem,2.4vw,1.65rem)] leading-none font-bold tracking-tight">
+    <div className="surface-card min-w-0 p-4 first:border-indigo first:bg-indigo first:text-white sm:p-5">
+      <p className="text-sm font-medium">{label}</p>
+      <p className="mt-2 font-heading font-tabular text-[clamp(1.25rem,2.4vw,1.875rem)] leading-tight font-semibold tracking-tight break-words">
         {value}
       </p>
-      <p className="mt-2 text-xs leading-snug opacity-70">{hint}</p>
+      <p className="mt-2 text-xs leading-snug opacity-85">{hint}</p>
     </div>
   );
 }

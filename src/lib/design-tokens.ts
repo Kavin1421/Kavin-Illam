@@ -37,12 +37,12 @@ export const kiColors = {
 
 /** Chart accents — emerald dominant, supporting cyan/blue/purple/pink/amber */
 export const kiChartPalette = [
-  kiColors.emeraldBright,
-  kiColors.cyan,
-  kiColors.blue,
-  kiColors.purple,
-  kiColors.mint,
-  kiColors.amber,
+  "#2E3F96",
+  "#28758A",
+  "#D9AD36",
+  "#76508F",
+  "#276749",
+  "#A34670",
 ] as const;
 
 export const kiMetricAccents = {

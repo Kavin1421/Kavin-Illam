@@ -190,7 +190,8 @@ export function LoanFacilityForm({
             className={paperInput}
           />
           <p className="text-xs text-slate-500">
-            Required when changing the rate — accrual uses this calendar day.
+            First day the rate applies. Enter a date without changing the rate
+            to correct the effective date of the latest rate.
           </p>
         </div>
         <div className="space-y-2 sm:col-span-2 sm:max-w-xs">
@@ -463,7 +464,7 @@ export function LoanTransactionForm({
             );
           }
           return (
-            <div className="sm:col-span-2 space-y-2">
+            <div className="space-y-2 sm:col-span-2">
               {transactionId && existingProofCount > 0 ? (
                 <p className="text-xs text-slate-500">
                   {existingProofCount} already attached · you can add up to{" "}

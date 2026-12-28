@@ -28,7 +28,6 @@ export default async function MultiLoanRepayPage({
 
   return (
     <LoanPaperShell
-      eyebrow="Home loan"
       title="Multi-return"
       description={`Close several open rotational diversions in one bank return. Open ${formatInrFromPaise(balances.openRotational)} across ${openDiversions.length} payment${openDiversions.length === 1 ? "" : "s"}.`}
       backHref={`/p/${slug}/loans`}

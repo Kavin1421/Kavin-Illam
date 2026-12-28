@@ -44,7 +44,7 @@ export default async function BankRepaymentDetailPage({
           href={`/p/${slug}/bank-repayments`}
           className={cn(
             buttonVariants({ variant: "outline" }),
-            "border-white/20 bg-white/5 text-white",
+            "border-border bg-muted text-foreground",
           )}
         >
           All EMIs
@@ -54,7 +54,7 @@ export default async function BankRepaymentDetailPage({
             href={`/p/${slug}/bank-repayments/${repaymentId}/edit`}
             className={cn(
               buttonVariants({ variant: "outline" }),
-              "ml-auto border-white/20 bg-white/5 text-white",
+              "ml-auto border-border bg-muted text-foreground",
             )}
           >
             Edit
@@ -73,7 +73,7 @@ export default async function BankRepaymentDetailPage({
               type="submit"
               className={cn(
                 buttonVariants({ variant: "outline" }),
-                "border-red-400/40 bg-red-500/10 text-red-100 hover:bg-red-500/20",
+                "border-red-400/40 bg-red-500/10 text-red-800 hover:bg-red-500/20",
               )}
             >
               Delete

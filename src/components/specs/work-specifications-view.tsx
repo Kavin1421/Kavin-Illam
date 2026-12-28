@@ -89,8 +89,8 @@ export function WorkSpecificationsView() {
 
   return (
     <div className="specs-print-root animate-page-in space-y-8">
-      <header className="space-y-4 border-b border-white/10 pb-8">
-        <p className="text-[11px] font-medium tracking-[0.16em] text-mint/80 uppercase">
+      <header className="space-y-4 border-b border-border pb-8">
+        <p className="text-[11px] font-medium text-mint/80">
           Build document · Civil works package
         </p>
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -118,7 +118,7 @@ export function WorkSpecificationsView() {
           </div>
         </div>
 
-        <div className="grid gap-3 rounded-2xl border border-white/10 bg-white/[0.035] p-4 sm:grid-cols-4">
+        <div className="grid gap-3 rounded-2xl border border-border bg-muted p-4 sm:grid-cols-4">
           <MetaCell label="Document" value="Civil works package" />
           <MetaCell label="Version" value="1.0" />
           <MetaCell label="Status" value="Active" />
@@ -133,7 +133,7 @@ export function WorkSpecificationsView() {
           aria-label="Document outline"
         >
           <div className="sticky top-24 space-y-1">
-            <p className="mb-3 text-[10px] tracking-[0.14em] text-white/45 uppercase">
+            <p className="mb-3 text-[10px] text-muted-foreground">
               Outline
             </p>
             {WORK_SPEC_SECTIONS.map((section) => (
@@ -143,8 +143,8 @@ export function WorkSpecificationsView() {
                 className={cn(
                   "block rounded-lg px-2.5 py-1.5 text-xs transition-ki-fast",
                   activeId === section.id
-                    ? "bg-cta/15 text-white"
-                    : "text-muted-foreground hover:bg-white/[0.04] hover:text-white",
+                    ? "bg-cta/15 text-foreground"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
                 <span className="font-mono text-[10px] text-mint/70">
@@ -158,8 +158,8 @@ export function WorkSpecificationsView() {
               className={cn(
                 "block rounded-lg px-2.5 py-1.5 text-xs transition-ki-fast",
                 activeId === "materials"
-                  ? "bg-cta/15 text-white"
-                  : "text-muted-foreground hover:bg-white/[0.04] hover:text-white",
+                  ? "bg-cta/15 text-foreground"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
               Materials
@@ -192,8 +192,8 @@ export function WorkSpecificationsView() {
                   className={cn(
                     "shrink-0 rounded-full border px-3 py-1.5 text-xs transition-ki-fast",
                     activeId === section.id
-                      ? "border-cta/40 bg-cta/15 text-white"
-                      : "border-white/10 bg-white/[0.03] text-white/75 hover:border-brand/40 hover:text-white",
+                      ? "border-cta/40 bg-cta/15 text-foreground"
+                      : "border-border bg-muted text-muted-foreground hover:border-brand/40 hover:text-foreground",
                   )}
                 >
                   {section.number} {section.title}
@@ -204,8 +204,8 @@ export function WorkSpecificationsView() {
                 className={cn(
                   "shrink-0 rounded-full border px-3 py-1.5 text-xs transition-ki-fast",
                   activeId === "materials"
-                    ? "border-cta/40 bg-cta/15 text-white"
-                    : "border-white/10 bg-white/[0.03] text-white/75 hover:border-brand/40 hover:text-white",
+                    ? "border-cta/40 bg-cta/15 text-foreground"
+                    : "border-border bg-muted text-muted-foreground hover:border-brand/40 hover:text-foreground",
                 )}
               >
                 Materials
@@ -218,7 +218,7 @@ export function WorkSpecificationsView() {
               <section
                 key={section.id}
                 id={section.id}
-                className="scroll-mt-28 space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6"
+                className="scroll-mt-28 space-y-4 rounded-2xl border border-border bg-muted p-5 sm:p-6"
               >
                 <div className="flex items-baseline gap-3">
                   <span className="font-mono text-xs text-brand/80">
@@ -243,7 +243,7 @@ export function WorkSpecificationsView() {
 
             <section
               id="materials"
-              className="scroll-mt-28 space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6"
+              className="scroll-mt-28 space-y-4 rounded-2xl border border-border bg-muted p-5 sm:p-6"
             >
               <div className="flex items-baseline gap-3">
                 <span className="font-mono text-xs text-brand/80">11</span>
@@ -251,9 +251,9 @@ export function WorkSpecificationsView() {
                   Material specifications
                 </h2>
               </div>
-              <div className="overflow-x-auto rounded-xl border border-white/10">
+              <div className="overflow-x-auto rounded-xl border border-border">
                 <table className="w-full min-w-[36rem] text-left text-sm">
-                  <thead className="bg-white/[0.04] text-xs tracking-wide text-white/70 uppercase">
+                  <thead className="bg-muted text-xs text-muted-foreground">
                     <tr>
                       <th className="px-4 py-3 font-medium">#</th>
                       <th className="px-4 py-3 font-medium">Description</th>
@@ -265,12 +265,12 @@ export function WorkSpecificationsView() {
                     {filteredMaterials.map((row) => (
                       <tr
                         key={row.sno}
-                        className="border-t border-white/10 text-muted-foreground"
+                        className="border-t border-border text-muted-foreground"
                       >
                         <td className="px-4 py-3 font-mono text-xs">
                           {row.sno}
                         </td>
-                        <td className="px-4 py-3 text-white/90">
+                        <td className="px-4 py-3 text-foreground">
                           {row.description}
                         </td>
                         <td className="px-4 py-3">{row.brand}</td>
@@ -285,7 +285,7 @@ export function WorkSpecificationsView() {
             </section>
 
             <aside className="rounded-2xl border border-amber-500/20 bg-amber-500/5 px-5 py-4">
-              <p className="text-sm text-amber-100/90">{WORK_SPEC_META.note}</p>
+              <p className="text-sm text-amber-900">{WORK_SPEC_META.note}</p>
               <p className="text-muted-foreground mt-2 text-xs">
                 Extra items (rock drilling, RCC OHT, gate, compound wall,
                 structure lift above 2′6″) are charged on mutual understanding
@@ -293,7 +293,7 @@ export function WorkSpecificationsView() {
               </p>
             </aside>
 
-            <div className="border-t border-white/10 pt-4" data-print-hide>
+            <div className="border-t border-border pt-4" data-print-hide>
               <p className="text-muted-foreground text-xs">
                 Related:{" "}
                 <a
@@ -314,10 +314,10 @@ export function WorkSpecificationsView() {
 function MetaCell({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[10px] tracking-[0.14em] text-white/45 uppercase">
+      <p className="text-[10px] text-muted-foreground">
         {label}
       </p>
-      <p className="mt-1 text-sm text-white">{value}</p>
+      <p className="mt-1 text-sm text-foreground">{value}</p>
     </div>
   );
 }

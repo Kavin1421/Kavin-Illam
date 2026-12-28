@@ -82,7 +82,7 @@ export function RequestJoinForm({ projects }: { projects: JoinableProject[] }) {
         </p>
       ) : null}
       {state.success ? (
-        <p className="text-sm text-emerald-400" role="status">
+        <p className="text-sm text-emerald-800" role="status">
           {state.success}
         </p>
       ) : null}
@@ -143,7 +143,7 @@ export function RequestCreateForm() {
         </p>
       ) : null}
       {state.success ? (
-        <p className="text-sm text-emerald-400" role="status">
+        <p className="text-sm text-emerald-800" role="status">
           {state.success}
         </p>
       ) : null}

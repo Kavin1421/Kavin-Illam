@@ -42,7 +42,7 @@ export default async function AuditPage({
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <div className="space-y-1">
-        <h2 className="font-heading text-2xl tracking-tight">Audit log</h2>
+        <h2 className="text-page-title">Audit log</h2>
         <p className="text-muted-foreground text-sm">
           Sensitive actions with actor, entity, and safe metadata. Secrets are
           never stored here.
@@ -62,7 +62,7 @@ export default async function AuditPage({
       ) : (
         <div className="border-border overflow-x-auto rounded-lg border">
           <table className="w-full min-w-[40rem] text-left text-sm">
-            <thead className="bg-muted/40 text-muted-foreground text-xs tracking-wide uppercase">
+            <thead className="bg-muted/40 text-muted-foreground text-xs">
               <tr>
                 <th className="px-3 py-2 font-medium">When</th>
                 <th className="px-3 py-2 font-medium">Actor</th>

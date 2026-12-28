@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Home } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -10,13 +11,13 @@ export async function AuthChrome({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-svh flex-col">
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[rgba(6,63,58,0.55)] backdrop-blur-xl">
-        <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="gradient-primary text-primary-foreground flex size-8 items-center justify-center rounded-lg font-heading text-xs font-semibold shadow-[0_0_16px_rgba(0,208,132,0.25)]">
-              KI
+      <header className="sticky top-0 z-30 border-b border-border bg-background pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+          <Link href="/" className="flex items-center gap-2.5 rounded-md">
+            <span className="flex size-9 items-center justify-center rounded-t-full rounded-b-sm bg-indigo text-turmeric">
+              <Home className="size-4" aria-hidden />
             </span>
-            <span className="font-heading text-lg tracking-[-0.03em] text-white">
+            <span className="font-heading text-xl text-foreground">
               Kavin Illam
             </span>
           </Link>
@@ -32,7 +33,7 @@ export async function AuthChrome({ children }: { children: ReactNode }) {
               <>
                 <Link
                   href="/login"
-                  className="px-2 text-muted-white transition-ki-fast hover:text-white"
+                  className="px-2 text-foreground underline-offset-4 hover:underline"
                 >
                   Sign in
                 </Link>
@@ -47,9 +48,9 @@ export async function AuthChrome({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </header>
-      <main className="animate-page-in flex-1">{children}</main>
-      <footer className="border-t border-white/10 py-5 text-center text-xs text-muted-white">
-        Kavin Illam · Build Dreams. Track Progress.
+      <main className="flex flex-1 flex-col">{children}</main>
+      <footer className="mx-auto w-full max-w-6xl px-4 py-5 text-sm text-muted-foreground sm:px-6">
+        Kavin Illam, a private portal for building your home.
       </footer>
     </div>
   );

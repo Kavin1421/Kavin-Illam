@@ -1,12 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  HandCoins,
   Plus,
-  Search,
-  Wallet,
 } from "lucide-react";
 
 import { MetricCard } from "@/components/dashboard/metric-card";
@@ -27,7 +22,7 @@ function statusTone(status: string) {
   switch (status) {
     case "PAID":
     case "APPROVED":
-      return "border-cta/30 bg-cta/15 text-mint";
+      return "border-transparent bg-success/10 text-success";
     case "PENDING":
     case "PARTIALLY_PAID":
       return "border-warning/30 bg-warning/15 text-warning";
@@ -35,14 +30,14 @@ function statusTone(status: string) {
     case "CANCELLED":
       return "border-destructive/30 bg-destructive/15 text-destructive";
     default:
-      return "border-white/15 bg-white/[0.06] text-muted-white";
+      return "border-border bg-muted text-muted-white";
   }
 }
 
 function amountTone(type: string, direction: string) {
   if (type === "INCOME" || direction === "IN") return "text-mint";
   if (type === "REFUND") return "text-cyan";
-  return "text-white";
+  return "text-foreground";
 }
 
 export default async function FinancePage({
@@ -61,10 +56,9 @@ export default async function FinancePage({
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-2">
-          <p className="text-meta text-mint/80">Ledger</p>
           <h2 className="text-page-title">Finance</h2>
           <p className="text-lede max-w-2xl">
-            Every rupee tracked. Every payment accounted for. Shared totals
+            Shared totals
             exclude private expenses.
           </p>
         </div>
@@ -97,39 +91,24 @@ export default async function FinancePage({
         <MetricCard
           label="Total spent (your view)"
           paise={totals.totalExpenses}
-          accent="green"
-          icon={<ArrowUpRight className="size-4" />}
         />
         <MetricCard
           label="Income (your view)"
           paise={totals.totalIncome}
-          accent="cyan"
-          icon={<ArrowDownLeft className="size-4" />}
         />
         <MetricCard
           label="Shared project expenses"
           paise={sharedTotals.totalExpenses}
           hint="Visible to collaborators"
-          accent="amber"
-          icon={<Wallet className="size-4" />}
         />
         <MetricCard
           label="Advances (authorized)"
           paise={totals.totalAdvances}
           hint={pendingCount > 0 ? `${pendingCount} pending in ledger` : undefined}
-          accent="purple"
-          icon={<HandCoins className="size-4" />}
         />
       </section>
 
       <section className="surface-card flex flex-wrap items-center gap-3 rounded-2xl p-3 sm:p-4">
-        <div className="flex h-10 min-w-[12rem] flex-1 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-sm text-muted-white">
-          <Search className="size-4 shrink-0 opacity-70" />
-          <span>Search transactions…</span>
-          <kbd className="ml-auto hidden rounded border border-white/10 px-1.5 py-0.5 font-mono text-[10px] sm:inline">
-            Soon
-          </kbd>
-        </div>
         <div className="flex flex-wrap gap-2 text-xs">
           {["All", "Expense", "Income", "Advance", "Pending"].map((label) => (
             <span
@@ -138,7 +117,7 @@ export default async function FinancePage({
                 "rounded-full border px-3 py-1.5",
                 label === "All"
                   ? "border-cta/40 bg-cta/15 text-mint"
-                  : "border-white/10 bg-white/[0.03] text-muted-white",
+                  : "border-border bg-muted text-muted-white",
               )}
             >
               {label}
@@ -157,7 +136,7 @@ export default async function FinancePage({
 
       {transactions.length === 0 ? (
         <div className="surface-card rounded-2xl px-6 py-14 text-center">
-          <p className="font-heading text-xl text-white">No transactions yet</p>
+          <p className="font-heading text-xl text-foreground">No transactions yet</p>
           <p className="mx-auto mt-2 max-w-md text-sm text-muted-white">
             Your construction expenses will appear here once the first payment
             is recorded.
@@ -176,7 +155,7 @@ export default async function FinancePage({
           <div className="surface-card hidden overflow-hidden rounded-2xl md:block">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-white/10 text-muted-white">
+                <tr className="border-b border-border text-muted-white">
                   <th className="px-4 py-3 font-medium">Date</th>
                   <th className="px-4 py-3 font-medium">Number</th>
                   <th className="px-4 py-3 font-medium">Type</th>
@@ -190,12 +169,12 @@ export default async function FinancePage({
                 {transactions.map((tx) => (
                   <tr
                     key={tx.id}
-                    className="border-b border-white/[0.06] transition-ki-fast last:border-0 hover:bg-white/[0.04]"
+                    className="border-b border-border transition-ki-fast last:border-0 hover:bg-muted"
                   >
                     <td className="px-4 py-3">
                       <Link
                         href={`/p/${slug}/finance/${tx.id}`}
-                        className="font-medium text-white hover:text-mint"
+                        className="font-medium text-foreground hover:text-mint"
                       >
                         {formatDate(tx.transactionDate)}
                       </Link>
@@ -212,10 +191,10 @@ export default async function FinancePage({
                       {tx.transactionNumber}
                     </td>
                     <td className="px-4 py-3 text-muted-white">
-                      <span className="text-white/80">{tx.type}</span>
+                      <span className="text-muted-foreground">{tx.type}</span>
                       <ContractSplitMark row={tx} />
                     </td>
-                    <td className="px-4 py-3 text-white/90">
+                    <td className="px-4 py-3 text-foreground">
                       {tx.category?.name ?? "—"}
                     </td>
                     <td className="px-4 py-3">
@@ -224,7 +203,7 @@ export default async function FinancePage({
                     <td className="px-4 py-3">
                       <Badge
                         variant="outline"
-                        className="border-white/15 text-muted-white"
+                        className="border-border text-muted-white"
                       >
                         {tx.visibility.replaceAll("_", " ")}
                       </Badge>
@@ -263,7 +242,7 @@ export default async function FinancePage({
                     >
                       {formatInrFromPaise(tx.amount)}
                     </p>
-                    <p className="mt-1 truncate text-sm text-white">
+                    <p className="mt-1 truncate text-sm text-foreground">
                       {tx.category?.name ?? tx.type}
                     </p>
                     <p className="text-xs text-muted-white">
@@ -275,7 +254,7 @@ export default async function FinancePage({
                     <Badge className={statusTone(tx.status)}>{tx.status}</Badge>
                     <Badge
                       variant="outline"
-                      className="border-white/15 text-muted-white"
+                      className="border-border text-muted-white"
                     >
                       {tx.visibility.replaceAll("_", " ")}
                     </Badge>

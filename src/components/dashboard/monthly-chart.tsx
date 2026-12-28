@@ -40,7 +40,7 @@ export function MonthlySpendChart({
             Spent (shared)
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-2.5 rounded-sm bg-cyan/80" />
+            <span className="size-2.5 rounded-sm bg-[#d9ad36]" />
             Committed
           </span>
         </div>
@@ -62,7 +62,7 @@ export function MonthlySpendChart({
               x2={chartW - padR}
               y1={y}
               y2={y}
-              stroke="rgba(255,255,255,0.06)"
+              stroke="#e2e6ed"
               strokeWidth="1"
             />
           );
@@ -83,7 +83,7 @@ export function MonthlySpendChart({
                 width={barW}
                 height={Math.max(spentH, point.spent > 0 ? 2 : 0)}
                 rx="3"
-                fill="#00D084"
+                fill="#2e3f96"
                 opacity="0.92"
               >
                 <title>{`${point.label}: spent ${formatInrFromPaise(point.spent)}`}</title>
@@ -94,7 +94,7 @@ export function MonthlySpendChart({
                 width={barW}
                 height={Math.max(commitH, point.committed > 0 ? 2 : 0)}
                 rx="3"
-                fill="#22D3EE"
+                fill="#d9ad36"
                 opacity="0.75"
               >
                 <title>{`${point.label}: committed ${formatInrFromPaise(point.committed)}`}</title>
@@ -103,7 +103,7 @@ export function MonthlySpendChart({
                 x={x0 + barW}
                 y={chartH - 8}
                 textAnchor="middle"
-                fill="rgba(184,214,209,0.75)"
+                fill="#505a72"
                 fontSize="10"
               >
                 {point.label}
@@ -112,33 +112,6 @@ export function MonthlySpendChart({
           );
         })}
       </svg>
-    </div>
-  );
-}
-
-/** Tiny decorative spark bars for metric cards (relative heights 0–100). */
-export function MiniSparkBars({
-  values,
-  color = "#00D084",
-  className,
-}: {
-  values: number[];
-  color?: string;
-  className?: string;
-}) {
-  const max = Math.max(1, ...values);
-  return (
-    <div className={cn("flex h-8 items-end gap-0.5", className)} aria-hidden>
-      {values.map((v, i) => (
-        <span
-          key={i}
-          className="w-1 rounded-sm opacity-80"
-          style={{
-            height: `${Math.max(12, Math.round((v / max) * 100))}%`,
-            backgroundColor: color,
-          }}
-        />
-      ))}
     </div>
   );
 }

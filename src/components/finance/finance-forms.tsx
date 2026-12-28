@@ -75,7 +75,7 @@ export function CreateTransactionForm({
             name="sourceLoanTransactionId"
             value={sourceLoanTransactionId}
           />
-          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-100">
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-800">
             Linked from Home Loan
             {sourceLoanNumber ? ` · ${sourceLoanNumber}` : ""}. Ledgers stay
             separate — this only creates an audit pointer.
@@ -222,7 +222,7 @@ export function CreateTransactionForm({
             name="notes"
             rows={3}
             defaultValue={initial?.notes ?? ""}
-            className="border-input bg-background min-h-[5rem] w-full rounded-lg border px-3 py-2 text-sm text-white"
+            className="border-input bg-background min-h-[5rem] w-full rounded-lg border px-3 py-2 text-sm text-foreground"
           />
         </div>
       ) : null}

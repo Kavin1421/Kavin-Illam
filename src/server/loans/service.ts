@@ -142,6 +142,7 @@ type RateHistoryDb = {
     >;
     findFirst: (args?: object) => Promise<{ id: string } | null>;
     create: (args: object) => Promise<{ id: string }>;
+    update: (args: object) => Promise<{ id: string }>;
   };
 };
 
@@ -150,10 +151,13 @@ const rateHistoryDb = prisma as unknown as RateHistoryDb;
 function parseEffectiveFromYmd(value: string): Date {
   const ymd = value.trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
-    throw new AppError("VALIDATION", "Enter rate effective-from as YYYY-MM-DD.");
+    throw new AppError(
+      "VALIDATION",
+      "Enter rate effective-from as YYYY-MM-DD.",
+    );
   }
   const date = new Date(`${ymd}T12:00:00+05:30`);
-  if (Number.isNaN(date.getTime())) {
+  if (Number.isNaN(date.getTime()) || formatDateInput(date) !== ymd) {
     throw new AppError("VALIDATION", "Invalid rate effective-from date.");
   }
   return date;
@@ -181,8 +185,10 @@ async function ensureInitialRateHistory(params: {
   facilityId: string;
   annualRateBps: number;
   createdById: string;
-  /** Inclusive start day for the backfilled rate (defaults to facility created date). */
+  /** Inclusive start day for the backfilled rate. */
   effectiveFromYmd?: string;
+  /** Skip backfilling when the replacement rate already covers the whole loan. */
+  beforeYmd?: string;
 }) {
   const existing = await rateHistoryDb.loanInterestRateHistory.findFirst({
     where: { facilityId: params.facilityId },
@@ -196,7 +202,14 @@ async function ensureInitialRateHistory(params: {
     effectiveFromYmd = facility?.createdAt
       ? formatDateInput(facility.createdAt)
       : formatDateInput(new Date());
+    const disbursements = await loadActiveTxnRows(params.facilityId);
+    for (const row of disbursements) {
+      if (row.type !== "DISBURSEMENT") continue;
+      const day = formatDateInput(row.transactionDate);
+      if (day < effectiveFromYmd) effectiveFromYmd = day;
+    }
   }
+  if (params.beforeYmd && effectiveFromYmd >= params.beforeYmd) return;
   await appendInterestRateHistory({
     facilityId: params.facilityId,
     annualRateBps: params.annualRateBps,
@@ -840,11 +853,69 @@ export async function updateLoanFacility(slug: string, input: unknown) {
     );
   }
 
+  const requestedRateDate = parsed.data.rateEffectiveFrom?.trim() || "";
+  if (requestedRateDate) parseEffectiveFromYmd(requestedRateDate);
+
+  let rateDateCorrection: { id: string; effectiveFrom: Date } | null = null;
+  if (
+    requestedRateDate &&
+    interestRateBps != null &&
+    interestRateBps > 0 &&
+    interestRateBps === facility.interestRateBps
+  ) {
+    const history = await rateHistoryDb.loanInterestRateHistory.findMany({
+      where: { facilityId: facility.id },
+      orderBy: [{ effectiveFrom: "desc" }, { createdAt: "desc" }],
+    });
+    const latest = history[0];
+    if (latest && formatDateInput(latest.effectiveFrom) !== requestedRateDate) {
+      if (latest.annualRateBps !== interestRateBps) {
+        throw new AppError(
+          "VALIDATION",
+          "The latest rate history does not match the facility rate.",
+        );
+      }
+      const previous = history[1];
+      if (
+        previous &&
+        requestedRateDate <= formatDateInput(previous.effectiveFrom)
+      ) {
+        throw new AppError(
+          "VALIDATION",
+          `Rate effective-from must be after the previous rate date (${formatDateInput(previous.effectiveFrom)}).`,
+        );
+      }
+      rateDateCorrection = {
+        id: latest.id,
+        effectiveFrom: parseEffectiveFromYmd(requestedRateDate),
+      };
+    }
+  }
+
+  const rateChanged =
+    interestRateBps != null &&
+    interestRateBps > 0 &&
+    interestRateBps !== facility.interestRateBps;
+  const rateEffectiveFrom = requestedRateDate || formatDateInput(new Date());
+
+  // Preserve the old rate before replacing it, including backdated disbursements.
+  if (
+    rateChanged &&
+    facility.interestRateBps != null &&
+    facility.interestRateBps > 0
+  ) {
+    await ensureInitialRateHistory({
+      facilityId: facility.id,
+      annualRateBps: facility.interestRateBps,
+      createdById: ctx.user.id,
+      beforeYmd: rateEffectiveFrom,
+    });
+  }
+
   const updated = await loanDb.loanFacility.update({
     where: { id: facility.id },
     data: {
-      lenderName:
-        parsed.data.lenderName?.trim() || CANARA_HOME_LOAN.lenderName,
+      lenderName: parsed.data.lenderName?.trim() || CANARA_HOME_LOAN.lenderName,
       bankCustomerId:
         parsed.data.bankCustomerId?.trim() || CANARA_HOME_LOAN.customerId,
       loanAccountNumber:
@@ -859,24 +930,25 @@ export async function updateLoanFacility(slug: string, input: unknown) {
     },
   });
 
-  if (
-    interestRateBps != null &&
-    interestRateBps > 0 &&
-    interestRateBps !== facility.interestRateBps
-  ) {
+  if (rateChanged && interestRateBps != null) {
     await appendInterestRateHistory({
       facilityId: facility.id,
       annualRateBps: interestRateBps,
-      effectiveFromYmd:
-        parsed.data.rateEffectiveFrom?.trim() || formatDateInput(new Date()),
+      effectiveFromYmd: rateEffectiveFrom,
       createdById: ctx.user.id,
       note: "Rate change",
+    });
+  } else if (rateDateCorrection) {
+    await rateHistoryDb.loanInterestRateHistory.update({
+      where: { id: rateDateCorrection.id },
+      data: { effectiveFrom: rateDateCorrection.effectiveFrom },
     });
   } else if (interestRateBps != null && interestRateBps > 0) {
     await ensureInitialRateHistory({
       facilityId: facility.id,
       annualRateBps: interestRateBps,
       createdById: ctx.user.id,
+      effectiveFromYmd: requestedRateDate || undefined,
     });
   }
 

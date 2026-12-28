@@ -125,7 +125,7 @@ export function EmiScheduleForm({
       {suggestedEmiPaise != null ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-100 bg-sky-50/80 px-4 py-3">
           <div>
-            <p className="text-[11px] font-semibold tracking-[0.14em] text-sky-800 uppercase">
+            <p className="text-[11px] font-semibold text-sky-800">
               This month expected
             </p>
             <p className="mt-1 text-sm text-sky-950">
@@ -411,7 +411,7 @@ export function BankRepaymentForm({
 
       {periodExpectation ? (
         <div className="rounded-2xl border border-sky-100 bg-sky-50/80 px-4 py-3">
-          <p className="text-[11px] font-semibold tracking-[0.14em] text-sky-800 uppercase">
+          <p className="text-[11px] font-semibold text-sky-800">
             Auto calculated · due {periodExpectation.dueDate}
           </p>
           <p className="mt-1 text-lg font-semibold text-sky-950">

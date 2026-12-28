@@ -23,10 +23,10 @@ export default async function ResetPasswordPage({
   const token = params.token?.trim() ?? "";
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col justify-center px-4 py-16 sm:px-6">
-      <Card>
+    <div className="mx-auto flex w-full max-w-md flex-col justify-center py-4 sm:py-8">
+      <Card className="gap-6 py-6 sm:px-3 sm:py-8">
         <CardHeader>
-          <CardTitle className="font-heading text-2xl">
+          <CardTitle className="font-heading text-3xl">
             Reset password
           </CardTitle>
           <CardDescription>

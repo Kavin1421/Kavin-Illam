@@ -49,8 +49,8 @@ export function FyCertificateDownload({
 
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <label className="space-y-1 text-sm text-teal-100/80">
-        <span className="block text-[10px] tracking-[0.16em] uppercase">
+      <label className="space-y-1 text-sm text-muted-foreground">
+        <span className="block text-[10px]">
           Interest certificate (FY)
         </span>
         <select
@@ -58,7 +58,7 @@ export function FyCertificateDownload({
           onChange={(event) =>
             setFyStartYear(Number.parseInt(event.target.value, 10))
           }
-          className="h-10 rounded-sm border border-white/20 bg-white/10 px-3 text-sm text-white outline-none"
+          className="h-10 rounded-sm border border-border bg-muted px-3 text-sm text-foreground outline-none"
         >
           {[defaultFyStartYear - 1, defaultFyStartYear, defaultFyStartYear + 1].map(
             (year) => (
@@ -75,12 +75,12 @@ export function FyCertificateDownload({
         onClick={() => void download()}
         className={cn(
           buttonVariants({ variant: "outline" }),
-          "h-10 border-white/25 bg-white/10 text-white hover:bg-white/15",
+          "h-10 border-border bg-muted text-foreground hover:bg-muted",
         )}
       >
         {pending ? "Preparing…" : `Download FY ${fyStartYear}–${endYy}`}
       </button>
-      {error ? <p className="w-full text-sm text-amber-200">{error}</p> : null}
+      {error ? <p className="w-full text-sm text-amber-900">{error}</p> : null}
     </div>
   );
 }

@@ -89,7 +89,7 @@ export default async function RequestAccessPage() {
             mine.map((request) => (
               <div
                 key={request.id}
-                className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 py-2 text-sm last:border-0"
+                className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-2 text-sm last:border-0"
               >
                 <div>
                   <p className="font-medium">

@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Kavin Illam home">
-  <rect width="64" height="64" rx="12" fill="#063F3A"/>
+  <rect width="64" height="64" rx="12" fill="#2E3F96"/>
   <!-- Roof -->
-  <path fill="#00D084" d="M32 11 8 33h10v-1l14-13 14 13v1h10L32 11z"/>
+  <path fill="#F3CD5A" d="M32 11 8 33h10v-1l14-13 14 13v1h10L32 11z"/>
   <!-- Body -->
-  <rect x="18" y="32" width="28" height="22" rx="2" fill="#00D084"/>
+  <rect x="18" y="32" width="28" height="22" rx="2" fill="#F3CD5A"/>
   <!-- Door -->
-  <rect x="28" y="40" width="8" height="14" rx="1" fill="#063F3A"/>
+  <rect x="28" y="40" width="8" height="14" rx="1" fill="#2E3F96"/>
 </svg>

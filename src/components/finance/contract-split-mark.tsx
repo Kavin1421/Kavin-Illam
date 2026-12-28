@@ -40,7 +40,7 @@ export function ContractSplitMark({
           "inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium",
           paper
             ? "border-amber-200 bg-amber-50 text-amber-800"
-            : "border-amber-300/25 bg-amber-400/10 text-amber-100",
+            : "border-amber-300/25 bg-amber-400/10 text-amber-900",
         )}
       >
         Out of contract
@@ -55,10 +55,10 @@ export function ContractSplitMark({
           "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium",
           paper
             ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-            : "border-emerald-300/25 bg-emerald-400/10 text-emerald-100",
+            : "border-emerald-300/25 bg-emerald-400/10 text-emerald-800",
         )}
       >
-        <span className={paper ? "text-emerald-700/70" : "text-emerald-200/70"}>
+        <span className={paper ? "text-emerald-700/70" : "text-emerald-800"}>
           In
         </span>
         {compactInr(inPaise)}
@@ -68,10 +68,10 @@ export function ContractSplitMark({
           "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium",
           paper
             ? "border-amber-200 bg-amber-50 text-amber-900"
-            : "border-amber-300/25 bg-amber-400/10 text-amber-100",
+            : "border-amber-300/25 bg-amber-400/10 text-amber-900",
         )}
       >
-        <span className={paper ? "text-amber-800/70" : "text-amber-200/70"}>
+        <span className={paper ? "text-amber-800/70" : "text-amber-900"}>
           Out
         </span>
         {compactInr(outPaise)}

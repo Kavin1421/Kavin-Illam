@@ -30,20 +30,20 @@ export default async function LoanRepaymentBatchPage({
           href={`/p/${slug}/loans`}
           className={cn(
             buttonVariants({ variant: "outline" }),
-            "border-white/20 bg-white/5 text-white",
+            "border-border bg-muted text-foreground",
           )}
         >
           Ledger
         </Link>
       </div>
 
-      <article className="overflow-hidden rounded-[28px] border border-[#d7e4df] bg-white shadow-[0_24px_60px_rgba(2,44,34,0.12)]">
+      <article className="overflow-hidden rounded-xl border border-[#d7e4df] bg-white shadow-none">
         <div className="space-y-6 px-5 py-7 sm:px-8 sm:py-9">
           <header className="space-y-2">
-            <p className="text-[11px] tracking-[0.16em] text-[#667085] uppercase">
+            <p className="text-[11px] text-[#667085]">
               Home loan · multi-return batch
             </p>
-            <h1 className="text-2xl font-semibold tracking-tight text-[#063f3a]">
+            <h1 className="text-2xl font-semibold tracking-tight text-[#2e3f96]">
               {formatInrFromPaise(totalAmount)} returned
             </h1>
             <p className="text-sm text-[#667085]">
@@ -58,7 +58,7 @@ export default async function LoanRepaymentBatchPage({
 
           <section className="grid gap-3 rounded-2xl border border-[#e2e8e5] bg-[#f8faf9] px-4 py-3 text-sm sm:grid-cols-3">
             <div>
-              <p className="text-[11px] tracking-[0.12em] text-[#667085] uppercase">
+              <p className="text-[11px] text-[#667085]">
                 Date
               </p>
               <p className="mt-1 font-medium text-[#17202a]">
@@ -66,7 +66,7 @@ export default async function LoanRepaymentBatchPage({
               </p>
             </div>
             <div>
-              <p className="text-[11px] tracking-[0.12em] text-[#667085] uppercase">
+              <p className="text-[11px] text-[#667085]">
                 Method
               </p>
               <p className="mt-1 font-medium text-[#17202a]">
@@ -74,7 +74,7 @@ export default async function LoanRepaymentBatchPage({
               </p>
             </div>
             <div>
-              <p className="text-[11px] tracking-[0.12em] text-[#667085] uppercase">
+              <p className="text-[11px] text-[#667085]">
                 Reference
               </p>
               <p className="mt-1 font-medium text-[#17202a]">
@@ -84,7 +84,7 @@ export default async function LoanRepaymentBatchPage({
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-sm font-semibold text-[#063f3a]">
+            <h2 className="text-sm font-semibold text-[#2e3f96]">
               Allocation audit
             </h2>
             <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200">
@@ -104,17 +104,17 @@ export default async function LoanRepaymentBatchPage({
                       {row.linkedDebit ? (
                         <Link
                           href={`/p/${slug}/loans/${row.linkedDebit.id}`}
-                          className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-amber-900 uppercase hover:bg-amber-100"
+                          className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-900 hover:bg-amber-100"
                         >
                           closes {row.linkedDebit.loanNumber}
                         </Link>
                       ) : null}
                       {row.debitClosed ? (
-                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-emerald-800 uppercase">
+                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
                           Diversion closed
                         </span>
                       ) : (
-                        <span className="rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-orange-900 uppercase">
+                        <span className="rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-orange-900">
                           Partial ·{" "}
                           {formatInrFromPaise(row.debitOutstanding)} left
                         </span>

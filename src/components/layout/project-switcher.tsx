@@ -108,27 +108,27 @@ export function SidebarProjectSwitcher({
         title={collapsed ? triggerLabel : undefined}
         onClick={toggleOpen}
         className={cn(
-          "flex w-full items-center gap-2 rounded-[0.875rem] text-left text-sm text-white transition-ki-fast focus-visible:ring-2 focus-visible:ring-mint/40 focus-visible:outline-none",
+          "flex w-full items-center gap-2 rounded-md text-left text-sm text-white transition-ki-fast focus-visible:ring-2 focus-visible:ring-turmeric focus-visible:outline-none",
           "border border-white/[0.09] bg-white/[0.04] hover:bg-white/[0.07]",
           collapsed ? "justify-center px-2 py-2.5" : "px-2.5 py-2.5",
         )}
       >
         {collapsed ? (
           <span className="bg-sidebar-accent flex size-9 items-center justify-center rounded-lg">
-              <FolderKanban className="text-mint size-4" />
+              <FolderKanban className="text-turmeric size-4" />
             </span>
           ) : (
             <>
               <span className="bg-sidebar-accent flex size-9 shrink-0 items-center justify-center rounded-lg">
-                <FolderKanban className="text-mint size-4" />
+                <FolderKanban className="text-turmeric size-4" />
               </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{triggerLabel}</span>
-              <span className="text-sidebar-foreground/50 block truncate text-xs">
+              <span className="text-sidebar-foreground/80 block truncate text-xs">
                 {triggerMeta}
               </span>
             </span>
-            <ChevronsUpDown className="text-sidebar-foreground/45 size-4 shrink-0" />
+            <ChevronsUpDown className="text-sidebar-foreground/80 size-4 shrink-0" />
           </>
         )}
       </button>
@@ -139,7 +139,7 @@ export function SidebarProjectSwitcher({
           role="listbox"
           aria-label="Projects"
           className={cn(
-            "border border-white/10 bg-[color-mix(in_srgb,var(--ki-surface)_94%,black)] absolute z-30 mt-1 overflow-hidden rounded-xl shadow-ki-lg backdrop-blur-xl",
+            "border border-white/10 bg-indigo-deep absolute z-30 mt-1 overflow-hidden rounded-xl shadow-ki-lg",
             collapsed
               ? "left-0 w-[min(18rem,calc(100vw-2rem))]"
               : "inset-x-0",
@@ -147,20 +147,20 @@ export function SidebarProjectSwitcher({
         >
           <div className="border-sidebar-border border-b p-2">
             <label className="relative block">
-              <Search className="text-sidebar-foreground/45 pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
+              <Search className="text-sidebar-foreground/80 pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
               <input
                 ref={searchRef}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Find a project…"
-                className="bg-sidebar-accent/60 placeholder:text-sidebar-foreground/40 w-full rounded-lg border-0 py-2 pr-3 pl-8 text-sm text-white outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+                className="bg-sidebar-accent/60 placeholder:text-sidebar-foreground/75 w-full rounded-lg border-0 py-2 pr-3 pl-8 text-sm text-white outline-none focus-visible:ring-2 focus-visible:ring-turmeric"
               />
             </label>
           </div>
 
           <div className="max-h-56 overflow-y-auto p-1">
             {filtered.length === 0 ? (
-              <p className="text-sidebar-foreground/55 px-3 py-3 text-sm">
+              <p className="text-sidebar-foreground/80 px-3 py-3 text-sm">
                 {projects.length === 0
                   ? "No projects yet"
                   : "No matching projects"}
@@ -186,12 +186,12 @@ export function SidebarProjectSwitcher({
                       <span className="block truncate font-medium">
                         {project.name}
                       </span>
-                      <span className="text-sidebar-foreground/45 block truncate text-xs">
+                      <span className="text-sidebar-foreground/80 block truncate text-xs">
                         {formatProjectType(project.projectType)}
                       </span>
                     </span>
                     {active ? (
-                      <Check className="text-mint size-4 shrink-0" />
+                      <Check className="text-turmeric size-4 shrink-0" />
                     ) : null}
                   </Link>
                 );
